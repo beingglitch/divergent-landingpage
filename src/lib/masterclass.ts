@@ -225,15 +225,15 @@ export const NID_21: Program = {
   lead: { plan: "21 Days NID Masterclass", source: "nid-masterclass" },
 };
 
-/* PLACEHOLDER: the 45 Days UCEED program is laid out with sample numbers
-   and words until the real brief arrives (class count, mentors, start date,
-   the plan below and the FAQs). The page stays out of search meanwhile
-   (meta.noindex) and is not linked or in the sitemap. The exam date is
-   real: UCEED 2027 is on 17 January 2027 (/uceed/). */
+/* The 45 Days UCEED program, live since 29 Nov 2026: it sells the app's
+   course "45 DAYS UCEED MASTERCLASS 2027". The exam date is real: UCEED
+   2027 is on 17 January 2027 (/uceed/). */
 export const UCEED_45: Program = {
+  freeTrial: true,
   path: "/uceed-45-days/",
   exam: "UCEED",
-  course: process.env.NEXT_PUBLIC_UCEED45_SLUG || "45-days-uceed",
+  /* "45 DAYS UCEED MASTERCLASS 2027" in the LMS admin, Courses. */
+  course: process.env.NEXT_PUBLIC_UCEED45_SLUG || "45-days-uceed-masterclass-2027",
   name: "45 Days UCEED 2027",
   short: "45 Days UCEED",
   days: 45,
@@ -246,7 +246,6 @@ export const UCEED_45: Program = {
   meta: {
     title: "45 Days UCEED 2027: final-stretch UCEED prep | Divergent Classes",
     description: "A 45-day, mentor-led UCEED 2027 program: masterclasses for Part A and Part B with IIT mentors, live or recorded, live feedback and 3 AIDMT full-length UCEED mocks.",
-    noindex: true,
   },
   hero: {
     pills: ["Class 12 & droppers", "UCEED 2027"],
@@ -262,7 +261,8 @@ export const UCEED_45: Program = {
   modes: [
     {
       key: "live",
-      plan: "live",
+      /* "UCEED · Live class" */
+      plan: "uceed-live-class",
       name: "Live Program",
       short: "Live",
       line: "In the room with your mentor.",
@@ -276,7 +276,8 @@ export const UCEED_45: Program = {
     },
     {
       key: "recorded",
-      plan: "recorded",
+      /* "UCEED · Recorded class" */
+      plan: "uceed-recorded-class",
       name: "Recorded Program",
       short: "Recorded",
       line: "The same masterclasses, at your pace.",

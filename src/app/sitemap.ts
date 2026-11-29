@@ -14,6 +14,7 @@ const PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Si
   { path: "/nid/", priority: 0.9, changeFrequency: "monthly" },
   { path: "/75-days/", priority: 0.9, changeFrequency: "weekly" },
   { path: "/nid-masterclass/", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/uceed-45-days/", priority: 0.9, changeFrequency: "weekly" },
   { path: "/nift/", priority: 0.9, changeFrequency: "monthly" },
   { path: "/nift-interest/", priority: 0.8, changeFrequency: "monthly" },
   { path: "/question-of-the-day/", priority: 0.7, changeFrequency: "daily" },
