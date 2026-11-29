@@ -5,6 +5,7 @@ import { APP_URL } from "@/lib/config";
 import { rupees, type Offer } from "@/lib/masterclass";
 import { track } from "@/lib/pixel";
 import { savedUtm } from "@/lib/utm";
+import { getAccount } from "@/lib/account";
 
 /* A program (lib/masterclass) bought right here, in one tap, as AIDMT is on
    /aidmt/ (components/AidmtBuy): every Enrol on a program page is a link to
@@ -39,23 +40,8 @@ function loadRazorpay(): Promise<boolean> {
 
 type Step = { k: "pick" } | { k: "paying" } | { k: "done"; next: string; phone: string; mine: boolean };
 
-/* Signed in to a student account on the app (api/public/session): the order
-   goes on that account, so the dialog asks for no number. */
-const SESSION_URL = `${APP_URL}/api/public/session`;
-
 /* course: the app's course slug. name: the program, as the buyer reads it.
    includes: one line on what every mode has. */
-/* The session check, once per page: the dialog waits on it before asking
-   for a number, so a signed-in student never sees the box. */
-let session: Promise<boolean> | null = null;
-function signedInStudent(): Promise<boolean> {
-  session ??= fetch(SESSION_URL, { credentials: "include" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => !!d?.signedIn && !!d?.student)
-    .catch(() => false);
-  return session;
-}
-
 export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { course: string; name: string; includes: string; offers: Offer[]; enrolUrl: string }) {
   const CONTENT = useMemo(() => ({ content_type: "product", content_ids: [course], content_name: name }), [course, name]);
   const ref = useRef<HTMLDialogElement>(null);
@@ -70,10 +56,12 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
   const digits = phone.replace(/\D/g, "").slice(-10);
   /* null until the app answers. */
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  /* Signed in as a student, number or not. */
+  const [student, setStudent] = useState(false);
 
   useEffect(() => {
     let live = true;
-    void signedInStudent().then((v) => { if (live) setSignedIn(v); });
+    void getAccount().then((a) => { if (live) { setSignedIn(a.student && a.hasPhone); setStudent(a.student); } });
     return () => { live = false; };
   }, []);
 
@@ -108,7 +96,9 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
     setError("");
     if (!mode || !price) return setError("Pick a plan.");
     // Tapped before the app answered: wait for it, so a signed-in student is not asked for a number.
-    const mine = signedIn ?? (await signedInStudent());
+    const acct = await getAccount();
+    // Skip the number only when the account has one.
+    const mine = signedIn ?? (acct.student && acct.hasPhone);
     if (signedIn === null) setSignedIn(mine);
     if (!mine && !/^[6-9]\d{9}$/.test(digits)) {
       // On a short phone the field can sit under the Pay bar: bring it up.
@@ -149,7 +139,7 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
           const v = await fetch(VERIFY, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r) }).then((x) => x.json()).catch(() => null);
           track("Purchase", { ...CONTENT, currency: "INR", value: amount / 100, num_items: 1 }, orderId);
           // Paid either way: the gateway also tells the app. Only the next step differs.
-          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine });
+          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine: mine || !!v?.data?.signedIn });
         },
       });
       rzp.on("payment.failed", (r) => setError(r.error?.description ? `Payment failed: ${r.error.description}. No money was taken; try again.` : "Payment failed. No money was taken; try again."));
@@ -203,7 +193,7 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
               <span aria-hidden="true">+91</span>
               <input ref={telRef} id="mc-buy-tel" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" maxLength={16} value={phone} onChange={(e) => { setPhone(e.target.value); setError(""); }} />
             </div>
-            <small className="mcb-hint">No sign-up. The course goes on this number; sign in with it after paying.</small>
+            <small className="mcb-hint">{student ? "We’ll save it to your account." : "No sign-up. The course goes on this number; sign in with it after paying."}</small>
           </div>}
 
           {error ? <p className="buy-err" role="alert">{error}</p> : null}

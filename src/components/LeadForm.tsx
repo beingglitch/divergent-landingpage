@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { APP_URL, CONTACT, PLAN_LIST } from "@/lib/config";
 import { PLAN_EVENT, type PlanPick } from "@/lib/plan-event";
 import { savedUtm } from "@/lib/utm";
+import { useAccount } from "@/lib/account";
 import { pixelCookie, track } from "@/lib/pixel";
 
 type Status = "CLASS_11" | "CLASS_12" | "DROPPER";
@@ -35,6 +36,10 @@ export function LeadForm({ source = "landing", withPlan = true }: { source?: str
   const uid = useId();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  /* Signed in to the app with a number on the account: no number to type (the app uses the account's). */
+  const account = useAccount();
+  const [needPhone, setNeedPhone] = useState(false);
+  const askPhone = needPhone || !(account?.signedIn && account.hasPhone);
   const [status, setStatus] = useState<Status | "">("");
   const [exams, setExams] = useState<LeadExam[]>([]);
   const [plan, setPlan] = useState("");
@@ -68,8 +73,9 @@ export function LeadForm({ source = "landing", withPlan = true }: { source?: str
   function validate() {
     const e: Partial<Record<Field, string>> = {};
     if (name.trim().length < 2) e.name = "Enter your name.";
-    if (!phone.trim()) e.phone = "Enter your WhatsApp number.";
-    else if (!normalisePhone(phone)) e.phone = "Enter a 10-digit Indian mobile number.";
+    // Signed in with a number on the account: the app uses that one.
+    if (askPhone && !phone.trim()) e.phone = "Enter your WhatsApp number.";
+    else if (askPhone && !normalisePhone(phone)) e.phone = "Enter a 10-digit Indian mobile number.";
     if (!status) e.status = "Pick your class.";
     if (!exams.length) e.exam = "Pick at least one exam.";
     if (!consent) e.consent = "Tick this so we can call you.";
@@ -87,7 +93,7 @@ export function LeadForm({ source = "landing", withPlan = true }: { source?: str
       el?.focus();
       return;
     }
-    const digits = normalisePhone(phone)!;
+    const digits = askPhone ? normalisePhone(phone)! : "";
     /* The pixel and the app both report this lead. One id makes Meta count it once. */
     const eventId = crypto.randomUUID();
     setState("sending");
@@ -98,9 +104,11 @@ export function LeadForm({ source = "landing", withPlan = true }: { source?: str
       const res = await fetch(`${APP_URL}/api/leads`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        // The sign-in cookie, so the app can use the account's number.
+        credentials: "include",
         body: JSON.stringify({
           name: name.trim(),
-          phone: digits,
+          ...(askPhone ? { phone: digits } : {}),
           academicStatus: status,
           exam: exams,
           plan: plan || undefined,
@@ -119,11 +127,13 @@ export function LeadForm({ source = "landing", withPlan = true }: { source?: str
           const data = await res.json();
           if (data && typeof data.error === "string" && data.error.length < 160) msg = data.error;
         } catch {}
+        // Signed out since the page loaded: ask for the number after all.
+        if (!askPhone && res.status === 400 && /mobile number/i.test(msg)) setNeedPhone(true);
         if (!msg) msg = res.status === 429 ? "Too many tries. Please wait a minute and try again." : "We could not save your request.";
         throw new Error(msg);
       }
       track("Lead", plan ? { content_type: "product", content_ids: [plan] } : {}, eventId);
-      setSentTo(shownPhone(digits));
+      setSentTo(askPhone ? shownPhone(digits) : "");
       setState("done");
     } catch (err) {
       const aborted = err instanceof DOMException && err.name === "AbortError";
@@ -159,7 +169,7 @@ export function LeadForm({ source = "landing", withPlan = true }: { source?: str
         <div className="book-card book-done" ref={doneRef} tabIndex={-1} role="status">
           <span className="book-done-i" aria-hidden="true"><svg width="26" height="26"><use href="#tick" /></svg></span>
           <h3>Request received.</h3>
-          <p>Thanks, {name.trim().split(/\s+/)[0]}. A counsellor will call you on <b>{sentTo}</b>. The call is free and takes about 10 minutes.</p>
+          <p>Thanks, {name.trim().split(/\s+/)[0]}. A counsellor will call you on {sentTo ? <b>{sentTo}</b> : "the number on your account"}. The call is free and takes about 10 minutes.</p>
           <button type="button" className="book-link" onClick={reset}>Book a call for someone else</button>
         </div>
         {alt}
@@ -185,17 +195,19 @@ export function LeadForm({ source = "landing", withPlan = true }: { source?: str
           {err("name")}
         </div>
 
-        <div className={"book-f" + (errors.phone ? " err" : "")}>
-          <label htmlFor={`${uid}-phone`}>WhatsApp number</label>
-          <div className="book-tel">
-            <span aria-hidden="true">+91</span>
-            <input id={`${uid}-phone`} data-field="phone" type="tel" inputMode="numeric" autoComplete="tel-national"
-              placeholder="98765 43210" value={phone} maxLength={16}
-              onChange={(e) => { setPhone(e.target.value); clear("phone"); }}
-              aria-invalid={!!errors.phone} aria-describedby={desc("phone")} />
+        {askPhone ? (
+          <div className={"book-f" + (errors.phone ? " err" : "")}>
+            <label htmlFor={`${uid}-phone`}>WhatsApp number</label>
+            <div className="book-tel">
+              <span aria-hidden="true">+91</span>
+              <input id={`${uid}-phone`} data-field="phone" type="tel" inputMode="numeric" autoComplete="tel-national"
+                placeholder="98765 43210" value={phone} maxLength={16}
+                onChange={(e) => { setPhone(e.target.value); clear("phone"); }}
+                aria-invalid={!!errors.phone} aria-describedby={desc("phone")} />
+            </div>
+            {err("phone")}
           </div>
-          {err("phone")}
-        </div>
+        ) : null}
 
         <fieldset className={"book-f" + (errors.status ? " err" : "")} aria-describedby={desc("status")}>
           <legend>Class</legend>

@@ -5,6 +5,7 @@ import { APP_URL, ist } from "@/lib/config";
 import { aidmtDays, rupees, type AidmtOffer, type AidmtSitting } from "@/lib/aidmt";
 import { track } from "@/lib/pixel";
 import { savedUtm } from "@/lib/utm";
+import { getAccount } from "@/lib/account";
 
 /* AIDMT bought right here, with no sign-in. Every Register on /aidmt/ is a
    link to the app marked data-aidmt-buy (its sitting, or empty); this opens
@@ -60,7 +61,7 @@ function loadRazorpay(): Promise<boolean> {
 /* "AIDMT 2: UCEED Mock", with its exam only when the name does not say it. */
 const label = (s: AidmtSitting) => (s.exam && !s.name.toLowerCase().includes(s.exam.toLowerCase()) ? `${s.name} · ${s.exam}` : s.name);
 
-type Step = { k: "pick" } | { k: "paying" } | { k: "done"; next: string; phone: string };
+type Step = { k: "pick" } | { k: "paying" } | { k: "done"; next: string; phone: string; mine: boolean };
 
 export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: AidmtSitting[]; offers: AidmtOffer[]; perSitting: number; enrolUrl: string }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -77,6 +78,13 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
   const cart = paid.filter((s) => picked.includes(s.key));
   const priced = priceCart(cart.map(priceOf), offers);
   const digits = phone.replace(/\D/g, "").slice(-10);
+  /* Signed in to a student account on the app: the mocks go on it, no number asked. null until the app answers. */
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    void getAccount().then((a) => { if (live) setSignedIn(a.student && a.hasPhone); });
+    return () => { live = false; };
+  }, []);
 
   /* Every Register on the page opens this, its own mock ticked. */
   useEffect(() => {
@@ -113,17 +121,24 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
   async function pay() {
     setError("");
     if (!cart.length) return setError("Tick a mock to buy.");
-    if (!/^[6-9]\d{9}$/.test(digits)) return setError("Enter your 10-digit mobile number.");
+    // Tapped before the app answered: wait for it, so a signed-in student is not asked for a number.
+    const acct = await getAccount();
+    // Skip the number only when the account has one.
+    const mine = signedIn ?? (acct.student && acct.hasPhone);
+    if (signedIn === null) setSignedIn(mine);
+    if (!mine && !/^[6-9]\d{9}$/.test(digits)) return setError("Enter your 10-digit mobile number.");
     setStep({ k: "paying" });
     track("InitiateCheckout", { content_type: "product", content_ids: ["aidmt"], content_name: "AIDMT", currency: "INR", value: priced.total, num_items: cart.length });
     try {
       const [ready, res] = await Promise.all([
         loadRazorpay(),
-        fetch(CHECKOUT, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: digits, sittings: cart.map((s) => s.key), utm: savedUtm() }) }),
+        fetch(CHECKOUT, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...(mine ? {} : { phone: digits }), sittings: cart.map((s) => s.key), utm: savedUtm() }) }),
       ]);
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
         setStep({ k: "pick" });
+        // Signed out since the dialog loaded: ask for the number after all.
+        if (mine && /mobile number/i.test(json?.error || "")) setSignedIn(false);
         return setError(json?.error || "Could not start the payment. Please try again.");
       }
       if (!ready || !window.Razorpay) {
@@ -137,7 +152,7 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
         key: keyId, order_id: orderId, amount, currency,
         name: "Divergent Classes",
         description: cart.map((s) => s.name).join(", "),
-        prefill: { contact: `+91${digits}` },
+        ...(mine ? {} : { prefill: { contact: `+91${digits}` } }),
         theme: { color: "#209bd2" },
         modal: { ondismiss: () => { setStep({ k: "pick" }); ref.current?.showModal(); } },
         handler: async (r: Record<string, string>) => {
@@ -145,7 +160,7 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
           const v = await fetch(VERIFY, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r) }).then((x) => x.json()).catch(() => null);
           track("Purchase", { content_type: "product", content_ids: ["aidmt"], content_name: "AIDMT", currency: "INR", value: amount / 100, num_items: cart.length }, orderId);
           // Paid either way: the gateway also tells the app. Only the next step differs.
-          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits });
+          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine: mine || !!v?.data?.signedIn });
         },
       });
       rzp.on("payment.failed", (r) => setError(r.error?.description ? `Payment failed: ${r.error.description}. No money was taken; try again.` : "Payment failed. No money was taken; try again."));
@@ -162,7 +177,11 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
       {step.k === "done" ? (
         <div className="buy-in buy-done" role="status">
           <h2 id="buy-h">You are registered.</h2>
-          <p>Your mocks are on <b>+91 {step.phone.slice(0, 5)} {step.phone.slice(5)}</b>. Sign in with this number on a laptop or desktop to sit them. Taking you there now.</p>
+          {step.mine ? (
+            <p>Your mocks are on your account. Sit them on a laptop or desktop. Taking you there now.</p>
+          ) : (
+            <p>Your mocks are on <b>+91 {step.phone.slice(0, 5)} {step.phone.slice(5)}</b>. Sign in with this number on a laptop or desktop to sit them. Taking you there now.</p>
+          )}
           <a className="btn" href={step.next}>Go to my mocks <svg className="arr" width="16" height="16" aria-hidden="true"><use href="#arrow" /></svg></a>
         </div>
       ) : (
@@ -202,13 +221,15 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
                 ))}
               </ul>
 
-              <div className="book-f buy-phone">
-                <label htmlFor="buy-tel">Mobile number</label>
-                <div className="book-tel">
-                  <span aria-hidden="true">+91</span>
-                  <input id="buy-tel" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" maxLength={16} value={phone} onChange={(e) => { setPhone(e.target.value); setError(""); }} />
+              {signedIn === null ? null : signedIn ? <p className="mcb-hint mcb-acct">You’re signed in. The mocks go on your account.</p> : (
+                <div className="book-f buy-phone">
+                  <label htmlFor="buy-tel">Mobile number</label>
+                  <div className="book-tel">
+                    <span aria-hidden="true">+91</span>
+                    <input id="buy-tel" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" maxLength={16} value={phone} onChange={(e) => { setPhone(e.target.value); setError(""); }} />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {error ? <p className="buy-err" role="alert">{error}</p> : null}
               <div className="buy-foot">
