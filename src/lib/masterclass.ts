@@ -4,11 +4,13 @@
    slug is here; prices come from the app.
 
    Selling: each program is a course in the app (LMS admin, Courses) under
-   its `course` slug, with one published pricing plan per mode (each mode's
-   `plan` is that plan's slug). The page reads their prices from the app once
-   a minute (getProgramPrices), so the page and checkout always agree, and
+   its `course` slug. The page shows every published paid plan of it, with
+   the app's names, order and prices, read once a minute (getProgramOffers),
+   so the page and checkout always agree; `modes` only gives each kind of
+   plan (recorded, live, mentor) its words on the page. And
    every Enrol opens the buy dialog (components/MasterclassBuy): a mobile
-   number and Razorpay, no sign-in, as on /aidmt/. Until the course is
+   number and Razorpay, no sign-in, as on /aidmt/ (signed in to the app, no
+   number at all: the order goes on that account). Until the course is
    Published and those plans are published, prices are hidden and Enrol opens
    WhatsApp instead.
 
@@ -21,11 +23,14 @@
 
 import { APP_URL, CONTACT } from "./config";
 
-export type ModeKey = "live" | "recorded";
+export type ModeKey = "live" | "recorded" | "mentor";
 
+/* The page's words for one kind of plan. The plans themselves (which, their
+   names, order and prices) come from the app: see getProgramOffers. */
 export type MasterclassMode = {
   key: ModeKey;
-  /* The pricing plan's slug in the app. */
+  /* The pricing plan's slug in the app, when known. A plan with another slug
+     still gets these words when its name says which kind it is. */
   plan: string;
   name: string;
   short: string;
@@ -35,7 +40,11 @@ export type MasterclassMode = {
 
 /* Today's price of a plan, as checkout will charge it. */
 export type ModePrice = { price: number; listPrice: number; offer: string | null };
-export type Prices = Partial<Record<ModeKey, ModePrice>>;
+
+/* One plan on the page: one per plan published in the app, in the app's
+   order, named as the app names it. id is the plan's slug in the app.
+   price is null when the app has no price for it (then Enrol is WhatsApp). */
+export type Offer = { id: string; kind: ModeKey; plan: string; name: string; short: string; line: string; points: string[]; price: ModePrice | null };
 
 export type Topic = { name: string; detail: string; img: string | null; w: number; h: number; size: "tall" | "wide" | "" | "colour" | "solve" | "exam" };
 export type ReviewNote = { good: boolean; x: number; y: number; text: string };
@@ -210,7 +219,7 @@ export const NID_21: Program = {
     { q: "How long is the program?", a: "21 days, with about 13–14 expert-led masterclasses." },
     { q: "What is the difference between Live and Recorded?", a: "Live: attend sessions as they happen, join discussions, ask questions, get live feedback, and get the recordings for revision. Recorded: watch the recordings, learn at your own pace and revisit concepts whenever you need to." },
     { q: "How many mock tests are included?", a: "Three NID mock tests under AIDMT (All India Divergent Mock Tests), to practise and measure your preparation." },
-    { q: "How do I pay? Do I need an account?", a: "Tap Enrol, pick Live or Recorded, enter your mobile number and pay. No sign-up first: the course is on that number, so sign in with it afterwards and it is there." },
+    { q: "How do I pay? Do I need an account?", a: "Tap Enrol, pick your plan, enter your mobile number and pay. No sign-up first: the course is on that number, so sign in with it afterwards and it is there. Already signed in to the app? It goes straight on your account, no number needed." },
     { q: "Who teaches the masterclasses?", a: "Mentors from NID Ahmedabad, NID Assam, NID Bhopal, NID Haryana and IITs, with 3+ years of teaching experience." },
     { q: "Will I get recordings if I join the Live program?", a: "Yes. Live students also get the session recordings for revision." },
     { q: "What topics are covered?", a: "Design aptitude, creative thinking, observation, drawing and sketching, visualization, perspective, composition, colour, form and problem-solving, all aimed at NID." },
@@ -289,6 +298,21 @@ export const UCEED_45: Program = {
         "3 AIDMT full-length UCEED mocks",
       ],
     },
+    {
+      key: "mentor",
+      /* "Personal mentorship + Live class + Recorded class" */
+      plan: "uceed-personal-mentorship",
+      name: "Personal Mentorship",
+      short: "Mentorship",
+      line: "Live classes, with a mentor of your own.",
+      points: [
+        "Everything in the Live program",
+        "A personal mentor through your 45 days",
+        "Guidance one-on-one, not just in class",
+        "Recordings of every session for revision",
+        "3 AIDMT full-length UCEED mocks",
+      ],
+    },
   ],
   both: ["25 masterclasses", "3 AIDMT UCEED mocks", "Session recordings", "IIT mentors", "Part A and Part B"],
   topics: [
@@ -326,7 +350,7 @@ export const UCEED_45: Program = {
     { q: "How long is the program?", a: "45 days, with about 25 masterclasses." },
     { q: "What is the difference between Live and Recorded?", a: "Live: attend sessions as they happen, ask questions and get live feedback, with the recordings for revision. Recorded: watch the recordings at your own pace and revisit any concept." },
     { q: "How many mock tests are included?", a: "Three full-length UCEED mocks under AIDMT (All India Divergent Mock Tests), each with an All India Rank and a scorecard." },
-    { q: "How do I pay? Do I need an account?", a: "Tap Enrol, pick Live or Recorded, enter your mobile number and pay. No sign-up first: the course is on that number, so sign in with it afterwards and it is there." },
+    { q: "How do I pay? Do I need an account?", a: "Tap Enrol, pick your plan, enter your mobile number and pay. No sign-up first: the course is on that number, so sign in with it afterwards and it is there. Already signed in to the app? It goes straight on your account, no number needed." },
     { q: "What topics are covered?", a: "Part A: visualisation, observation, design sensitivity, reasoning, and how to handle NAT, MSQ and MCQ questions. Part B: sketching and design aptitude." },
     { q: "Will I get recordings if I join the Live program?", a: "Yes. Live students also get the session recordings for revision." },
     { q: "Is this a complete UCEED preparation course?", a: "No. It is an intensive short program of key concepts, expert guidance, reviews and mock practice. It is not a replacement for a full-length course." },
@@ -344,33 +368,75 @@ export function whatsappHref(text: string): string {
 }
 
 /* Where Enrol goes without the dialog: WhatsApp naming the program. */
-export function askToJoin(program: Program, mode: MasterclassMode): string {
+export function askToJoin(program: Program, mode: { name: string }): string {
   return whatsappHref(`Hi, I want to join the ${mode.name} of the ${program.name}.`);
 }
 
 /* The course page in the app, where Enrol goes before the dialog loads. */
 export const programAppUrl = (program: Program) => `${APP_URL}/dashboard/courses/${program.course}`;
 
+/* "Attend a free live class", as in the app: signed in, straight to the
+   class; signed out, the app asks for the WhatsApp number first. */
+export const freeClassUrl = (program: Program) => `${programAppUrl(program)}/free`;
+
 /* "29 Nov" from "2026-11-29". */
 export function shortDate(day: string): string {
   return new Date(day + "T12:00:00+05:30").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 }
 
-/* Today's price of each mode from the app. Empty while the course or a plan
-   is not published, or the app cannot be reached. */
-export async function getProgramPrices(program: Program): Promise<Prices> {
+/* The words for a plan the page has none for. */
+const FALLBACK: Record<ModeKey, Omit<MasterclassMode, "plan">> = {
+  recorded: { key: "recorded", name: "Recorded", short: "Recorded", line: "Every masterclass, at your pace.", points: [] },
+  live: { key: "live", name: "Live", short: "Live", line: "In the room with your mentor.", points: [] },
+  mentor: { key: "mentor", name: "Personal Mentorship", short: "Mentorship", line: "Live classes, with a mentor of your own.", points: [] },
+};
+
+/* Which kind a plan is, from its name in the app: "Personal mentorship +
+   Live class + Recorded class" is mentor, "Live class + Recorded Class" is
+   live, anything else recorded. */
+export function kindOf(name: string): ModeKey {
+  if (/mentor/i.test(name)) return "mentor";
+  if (/live/i.test(name)) return "live";
+  return "recorded";
+}
+
+/* "UCEED · Recorded class" reads "Recorded class" on a UCEED page. */
+function planName(name: string, exam: string): string {
+  const out = name.replace(new RegExp(`^\\s*${exam}\\b\\s*[·:|-]?\\s*`, "i"), "").trim() || name.trim();
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
+type AppPlan = { slug: string; name: string; description?: string | null; price: number; listPrice: number; period: string | null };
+
+/* The program's plans as the app sells them today, in the admin's order:
+   add, rename, reorder, reprice or unpublish a plan in the LMS admin
+   (Courses, Pricing plans) and the page follows within a minute. Free
+   plans stay out: they are joined signed in, in the app. While the course
+   or its plans are not published, or the app cannot be reached, the page's
+   own modes are shown with no price, and Enrol opens WhatsApp. */
+export async function getProgramOffers(program: Program): Promise<Offer[]> {
+  const unpriced = (): Offer[] => program.modes.map((m) => ({ id: m.plan, kind: m.key, plan: m.plan, name: m.name, short: m.short, line: m.line, points: m.points, price: null }));
   try {
     const res = await fetch(`${APP_URL}/api/public/course-plans?course=${encodeURIComponent(program.course)}`, { next: { revalidate: 60 } });
-    if (!res.ok) return {};
+    if (!res.ok) return unpriced();
     const body = await res.json();
-    const plans: { slug: string; price: number; listPrice: number; period: string | null }[] = body?.success && Array.isArray(body.data?.plans) ? body.data.plans : [];
-    const out: Prices = {};
-    for (const mode of program.modes) {
-      const p = plans.find((x) => x.slug === mode.plan);
-      if (p && p.price > 0) out[mode.key] = { price: p.price, listPrice: p.listPrice, offer: p.period };
-    }
-    return out;
+    const plans: AppPlan[] = body?.success && Array.isArray(body.data?.plans) ? body.data.plans : [];
+    const offers = plans.filter((p) => typeof p.slug === "string" && p.price > 0).map((p): Offer => {
+      const words = program.modes.find((m) => m.plan === p.slug) ?? program.modes.find((m) => m.key === kindOf(p.name)) ?? FALLBACK[kindOf(p.name)];
+      return {
+        id: p.slug,
+        kind: words.key,
+        plan: p.slug,
+        name: planName(p.name, program.exam),
+        short: words.short,
+        // The app's description for the plan, when the admin wrote one.
+        line: p.description?.trim() || words.line,
+        points: words.points,
+        price: { price: p.price, listPrice: p.listPrice, offer: p.period },
+      };
+    });
+    return offers.length ? offers : unpriced();
   } catch {
-    return {};
+    return unpriced();
   }
 }

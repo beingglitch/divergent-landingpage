@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { pageMeta } from "@/lib/meta";
 import { CONTACT, ist, PLANS_HREF } from "@/lib/config";
-import { askToJoin, getProgramPrices, programAppUrl, rupees, shortDate, whatsappHref, type MasterclassMode, type ModeKey, type Program } from "@/lib/masterclass";
+import { askToJoin, freeClassUrl, getProgramOffers, programAppUrl, rupees, shortDate, whatsappHref, type ModeKey, type Offer, type Program } from "@/lib/masterclass";
 import { samplesFor } from "@/lib/masterclass-sample";
 import { getAidmt } from "@/lib/aidmt";
 import { getMentorData, toneOf } from "@/lib/mentors";
@@ -29,9 +29,11 @@ import { InterestForm } from "@/components/InterestForm";
    (AidmtScorecard cards); and one AIDMT question runs against a 60 second
    clock. Then results, the two modes, an interest form, FAQs and the close.
 
-   Every Enrol opens the buy dialog (MasterclassBuy): one tap, a mobile
-   number, Razorpay, no sign-in. Prices are the app's. Until the course's
-   plans are published in the app, Enrol opens WhatsApp instead. */
+   The plans are the app's: every published paid plan of the course, named,
+   ordered and priced as in the app (getProgramOffers). Every Enrol opens
+   the buy dialog (MasterclassBuy): one tap, a mobile number (none when
+   signed in to the app), Razorpay. Until the course's plans are published
+   in the app, Enrol opens WhatsApp instead. */
 
 const FAQS_SHOWN = 5;
 /* Mock cards for the sample student, in this order. */
@@ -99,12 +101,21 @@ function ModeArt({ mode, face }: { mode: ModeKey; face: string | null }) {
         <path d="M86 58V92M86 58 63 51M63 51V73M86 92 63 73M86 58 128 48M128 48V73M86 92 128 73M63 51 101 44M128 48 101 44" className="k" />
         <path d="M70 52 112 46M74 55 116 49" className="k s" />
       </svg>
-      {mode === "live" ? (
+      {mode !== "recorded" ? (
         <>
-          <span className="pg-live"><span className="lc-dot"></span>LIVE</span>
+          <span className="pg-live"><span className="lc-dot"></span>{mode === "mentor" ? "1:1" : "LIVE"}</span>
           {face ? <img className="pg-face" src={face} alt="" width="64" height="64" loading="lazy" /> : null}
-          <span className="pg-bub b1">Do the slots go to VP2?</span>
-          <span className="pg-bub b2 m">Yes, the long side.</span>
+          {mode === "mentor" ? (
+            <>
+              <span className="pg-bub b1">Can we go over my mock?</span>
+              <span className="pg-bub b2 m">Sure. Part B first.</span>
+            </>
+          ) : (
+            <>
+              <span className="pg-bub b1">Do the slots go to VP2?</span>
+              <span className="pg-bub b2 m">Yes, the long side.</span>
+            </>
+          )}
         </>
       ) : (
         <>
@@ -118,29 +129,33 @@ function ModeArt({ mode, face }: { mode: ModeKey; face: string | null }) {
 }
 
 export async function ProgramPage({ program: P }: { program: Program }) {
-  const [{ mentors, categories }, prices, aidmt] = await Promise.all([getMentorData(), getProgramPrices(P), getAidmt()]);
+  const [{ mentors, categories }, offers, aidmt] = await Promise.all([getMentorData(), getProgramOffers(P), getAidmt()]);
   const builtAt = Date.now();
   const appUrl = programAppUrl(P);
   const team = mentors.filter((m) => m.categories.includes(P.mentors.category));
   const faces = team.filter((m) => m.photo).slice(0, 3);
   const lead = team.find((m) => m.photo) ?? null;
   const closed = P.enrolEnds ? ist(P.enrolEnds) < new Date() : false;
-  /* The dialog sells once the app has a price for a mode. */
-  const buy = !closed && P.modes.some((m) => prices[m.key]);
-  const priced = P.modes.map((m) => prices[m.key]).filter((p): p is NonNullable<typeof p> => !!p);
+  /* The dialog sells once the app has a price for a plan. */
+  const sold = offers.filter((o) => o.price);
+  const buy = !closed && sold.length > 0;
+  const priced = sold.map((o) => o.price!);
   const from = priced.length ? priced.reduce((a, b) => (b.price < a.price ? b : a)) : null;
   const fromLabel = from ? `${priced.length > 1 ? "From " : ""}${rupees(from.price)}` : null;
   const ask = whatsappHref(`Hi, I have a question about the ${P.name}.`);
   const toppers = [...aidmt.madeBy.toppers].sort((a, b) => Number(b.exam === P.exam) - Number(a.exam === P.exam));
   const proof = proofLine(aidmt.madeBy.toppers, P.exam);
   const proofFaces = toppers.filter((t) => t.photo).slice(0, 3);
-  const includes = `Both include ${list(P.both.slice(0, 3).map((b, i) => (i ? b.charAt(0).toLowerCase() + b.slice(1) : b)))}.`;
+  /* "Both" for two plans, "Every plan" for more. */
+  const every = offers.length > 2 ? "Every plan includes" : "Both include";
+  const includes = `${every} ${list(P.both.slice(0, 3).map((b, i) => (i ? b.charAt(0).toLowerCase() + b.slice(1) : b)))}.`;
 
   /* Every Enrol: the buy dialog for its mode when selling, else WhatsApp. */
-  const enrol = (mode: MasterclassMode | null) => (buy
-    ? { href: appUrl, "data-mc-buy": mode?.key ?? "" }
-    : { href: mode ? askToJoin(P, mode) : ask, target: "_blank", rel: "noopener" });
-  const modeOf = (key: ModeKey) => P.modes.find((m) => m.key === key)!;
+  const enrol = (offer: Offer | null) => (buy
+    ? { href: appUrl, "data-mc-buy": offer?.id ?? "" }
+    : { href: offer ? askToJoin(P, offer) : ask, target: "_blank", rel: "noopener" });
+  /* The card with the flag: mentorship when the app sells it, else Live. */
+  const feat = offers.find((o) => o.kind === "mentor") ?? offers.find((o) => o.kind === "live") ?? null;
   let dayNo = 0;
   let mockNo = 0;
 
@@ -161,7 +176,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
                 <div className="hero-ctas" id="hero-enrol">
                   {closed ? <span className="btn btn--dark" aria-disabled="true">Enrolment closed</span> : <a className="btn btn--dark" {...enrol(null)}>{buy ? "Enrol now" : "Enrol on WhatsApp"} <Arrow /></a>}
                   {P.freeTrial
-                    ? <a className="btn btn--ghost" href={`${programAppUrl(P)}?tab=live`}>Take free trial</a>
+                    ? <a className="btn btn--ghost" href={freeClassUrl(P)}>Attend a free live class</a>
                     : <a className="btn btn--ghost" href="#class">See a class</a>}
                 </div>
                 <div className="mc-meta">
@@ -355,23 +370,24 @@ export async function ProgramPage({ program: P }: { program: Program }) {
         <div className="wrap">
           <div className="am-head am-head--c">
             <h2 className="h2" id="modes-h">Pick your program.</h2>
-            <p className="am-head-p">The same masterclasses and mocks in both. The difference is how you’re taught.</p>
+            <p className="am-head-p">The same masterclasses and mocks in {offers.length > 2 ? "every plan" : "both"}. The difference is how you’re taught.</p>
           </div>
           <ul className="pg">
-            {P.modes.map((mode, n) => {
-              const p = prices[mode.key];
+            {offers.map((mode) => {
+              const p = mode.price;
+              const isFeat = mode === feat;
               return (
-                <li key={mode.key} className={`pg-c${n ? "" : " pg-c--feat"}`}>
-                  {n ? null : <span className="pg-flag">Most interactive</span>}
-                  <ModeArt mode={mode.key} face={lead?.photo ?? null} />
+                <li key={mode.id} className={`pg-c${isFeat ? " pg-c--feat" : ""}`}>
+                  {isFeat ? <span className="pg-flag">{mode.kind === "mentor" ? "Most personal" : "Most interactive"}</span> : null}
+                  <ModeArt mode={mode.kind} face={lead?.photo ?? null} />
                   <div className="pg-b">
                     <h3>{mode.name}</h3>
                     <p className="pg-line">{mode.line}</p>
-                    <ul className="mc-list">{mode.points.map((pt) => <li key={pt}><Tick />{pt}</li>)}</ul>
+                    {mode.points.length ? <ul className="mc-list">{mode.points.map((pt) => <li key={pt}><Tick />{pt}</li>)}</ul> : null}
                     <div className="pg-f">
                       {p ? <p className="mc-price"><b>{rupees(p.price)}</b>{p.listPrice > p.price ? <s>{rupees(p.listPrice)}</s> : null}{p.offer ? <span>{p.offer}</span> : null}</p> : null}
                       {closed ? <span className="btn btn--dark" aria-disabled="true">Enrolment closed</span> : (
-                        <a className={n ? "btn btn--dark" : "btn"} {...enrol(mode)}>{buy && p ? `Enrol in ${mode.short}` : `Ask to join ${mode.short}`} <Arrow /></a>
+                        <a className={isFeat ? "btn" : "btn btn--dark"} {...enrol(mode)}>{buy && p ? `Enrol in ${mode.short}` : `Ask to join ${mode.short}`} <Arrow /></a>
                       )}
                     </div>
                   </div>
@@ -379,7 +395,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
               );
             })}
           </ul>
-          <p className="pg-both"><span>Both include</span>{P.both.map((b) => <b key={b}>{b}</b>)}</p>
+          <p className="pg-both"><span>{every}</span>{P.both.map((b) => <b key={b}>{b}</b>)}</p>
           <p className="pg-full"><a className="mc-link" href={PLANS_HREF}>Want a full course instead? See the 75-day plans <Arrow /></a></p>
         </div>
       </section>
@@ -433,11 +449,10 @@ export async function ProgramPage({ program: P }: { program: Program }) {
               <ExamCountdown builtAt={builtAt} day={P.examDay} exam={P.examName} big />
               {closed ? null : (
                 <div className="acts" id="end-enrol">
-                  {(["live", "recorded"] as const).map((key, n) => {
-                    const mode = modeOf(key);
-                    const p = prices[key];
+                  {offers.map((mode, n) => {
+                    const p = mode.price;
                     return (
-                      <a key={key} className={n ? "btn btn--light" : "btn btn--dark"} {...enrol(mode)}>
+                      <a key={mode.id} className={n ? "btn btn--light" : "btn btn--dark"} {...enrol(mode)}>
                         {buy && p ? `Enrol in ${mode.short} · ${rupees(p.price)}` : `Ask to join ${mode.short}`} {n ? null : <Arrow />}
                       </a>
                     );
@@ -449,7 +464,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
         </div>
       </section>
 
-      {buy ? <MasterclassBuy course={P.course} name={P.name} includes={includes} modes={P.modes} prices={prices} enrolUrl={appUrl} /> : null}
+      {buy ? <MasterclassBuy course={P.course} name={P.name} includes={includes} offers={sold} enrolUrl={appUrl} /> : null}
       {closed ? null : <MasterclassBar away={["#hero-enrol", "#end-enrol", "#modes", "#interest", "footer"]} builtAt={builtAt} day={P.examDay} exam={P.examName} label={P.short} price={fromLabel} href={buy ? appUrl : ask} buy={buy} />}
     </div>
   );
