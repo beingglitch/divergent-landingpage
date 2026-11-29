@@ -5,6 +5,7 @@ import { APP_URL } from "@/lib/config";
 import { rupees, type Offer } from "@/lib/masterclass";
 import { track } from "@/lib/pixel";
 import { savedUtm } from "@/lib/utm";
+import { getAccount } from "@/lib/account";
 
 /* A program (lib/masterclass) bought right here, in one tap, as AIDMT is on
    /aidmt/ (components/AidmtBuy): every Enrol on a program page is a link to
@@ -39,23 +40,8 @@ function loadRazorpay(): Promise<boolean> {
 
 type Step = { k: "pick" } | { k: "paying" } | { k: "done"; next: string; phone: string; mine: boolean };
 
-/* Signed in to a student account on the app (api/public/session): the order
-   goes on that account, so the dialog asks for no number. */
-const SESSION_URL = `${APP_URL}/api/public/session`;
-
 /* course: the app's course slug. name: the program, as the buyer reads it.
    includes: one line on what every mode has. */
-/* The session check, once per page: the dialog waits on it before asking
-   for a number, so a signed-in student never sees the box. */
-let session: Promise<boolean> | null = null;
-function signedInStudent(): Promise<boolean> {
-  session ??= fetch(SESSION_URL, { credentials: "include" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => !!d?.signedIn && !!d?.student)
-    .catch(() => false);
-  return session;
-}
-
 export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { course: string; name: string; includes: string; offers: Offer[]; enrolUrl: string }) {
   const CONTENT = useMemo(() => ({ content_type: "product", content_ids: [course], content_name: name }), [course, name]);
   const ref = useRef<HTMLDialogElement>(null);
@@ -73,7 +59,7 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
 
   useEffect(() => {
     let live = true;
-    void signedInStudent().then((v) => { if (live) setSignedIn(v); });
+    void getAccount().then((a) => { if (live) setSignedIn(a.student); });
     return () => { live = false; };
   }, []);
 
@@ -108,7 +94,7 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
     setError("");
     if (!mode || !price) return setError("Pick a plan.");
     // Tapped before the app answered: wait for it, so a signed-in student is not asked for a number.
-    const mine = signedIn ?? (await signedInStudent());
+    const mine = signedIn ?? (await getAccount()).student;
     if (signedIn === null) setSignedIn(mine);
     if (!mine && !/^[6-9]\d{9}$/.test(digits)) {
       // On a short phone the field can sit under the Pay bar: bring it up.

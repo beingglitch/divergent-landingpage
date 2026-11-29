@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type FormEvent } from "react";
 import { APP_URL, CONTACT } from "@/lib/config";
 import { savedUtm } from "@/lib/utm";
+import { useAccount } from "@/lib/account";
 import { pixelCookie, track } from "@/lib/pixel";
 
 /* A short interest form: name, WhatsApp number, class, and one choice of the
@@ -47,6 +48,10 @@ export function InterestForm({ exam, plan, source, title, sub, submit, done, cho
   const uid = useId();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  /* Signed in to the app with a number on the account: no number to type (the app uses the account's). */
+  const account = useAccount();
+  const [needPhone, setNeedPhone] = useState(false);
+  const askPhone = needPhone || !(account?.signedIn && account.hasPhone);
   const [status, setStatus] = useState<Status | "">("");
   const [picked, setPicked] = useState("");
   const [consent, setConsent] = useState(false);
@@ -59,8 +64,9 @@ export function InterestForm({ exam, plan, source, title, sub, submit, done, cho
   function validate() {
     const e: Partial<Record<Field, string>> = {};
     if (name.trim().length < 2) e.name = "Enter your name.";
-    if (!phone.trim()) e.phone = "Enter your WhatsApp number.";
-    else if (!normalisePhone(phone)) e.phone = "Enter a 10-digit Indian mobile number.";
+    // Signed in with a number on the account: the app uses that one.
+    if (askPhone && !phone.trim()) e.phone = "Enter your WhatsApp number.";
+    else if (askPhone && !normalisePhone(phone)) e.phone = "Enter a 10-digit Indian mobile number.";
     if (!status) e.status = "Pick your class.";
     if (choice && !picked) e.choice = `Pick one.`;
     if (!consent) e.consent = "Tick this so we can message you.";
@@ -77,7 +83,7 @@ export function InterestForm({ exam, plan, source, title, sub, submit, done, cho
       formRef.current?.querySelector<HTMLElement>(`[data-field="${first}"]`)?.focus();
       return;
     }
-    const digits = normalisePhone(phone)!;
+    const digits = askPhone ? normalisePhone(phone)! : "";
     const eventId = crypto.randomUUID();
     const leadPlan = picked ? `${plan} (${picked})` : plan;
     setState("sending");
@@ -88,9 +94,11 @@ export function InterestForm({ exam, plan, source, title, sub, submit, done, cho
       const res = await fetch(`${APP_URL}/api/leads`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        // The sign-in cookie, so the app can use the account's number.
+        credentials: "include",
         body: JSON.stringify({
           name: name.trim(),
-          phone: digits,
+          ...(askPhone ? { phone: digits } : {}),
           academicStatus: status,
           exam: exam === "pick" ? [picked] : [exam],
           plan: leadPlan,
@@ -109,10 +117,12 @@ export function InterestForm({ exam, plan, source, title, sub, submit, done, cho
           const data = await res.json();
           if (data && typeof data.error === "string" && data.error.length < 160) msg = data.error;
         } catch {}
+        // Signed out since the page loaded: ask for the number after all.
+        if (!askPhone && res.status === 400 && /mobile number/i.test(msg)) setNeedPhone(true);
         throw new Error(msg || (res.status === 429 ? "Too many tries. Please wait a minute and try again." : "We could not save your details."));
       }
       track("Lead", { content_name: leadPlan }, eventId);
-      setSentTo(`+91 ${digits.slice(0, 5)} ${digits.slice(5)}`);
+      setSentTo(askPhone ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : "");
       setState("done");
     } catch (err) {
       const aborted = err instanceof DOMException && err.name === "AbortError";
@@ -129,7 +139,7 @@ export function InterestForm({ exam, plan, source, title, sub, submit, done, cho
       <div className="book-card book-done if-card" id={id} role="status">
         <span className="book-done-i" aria-hidden="true"><svg width="26" height="26"><use href="#tick" /></svg></span>
         <h3>You’re on the list.</h3>
-        <p>Thanks, {name.trim().split(/\s+/)[0]}. {done} We’ll message you on <b>{sentTo}</b>.</p>
+        <p>Thanks, {name.trim().split(/\s+/)[0]}. {done} {sentTo ? <>We’ll message you on <b>{sentTo}</b>.</> : <>We’ll message you on the number on your account.</>}</p>
         <a className="book-link" href={`https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(`Hi, I just signed up for ${plan}.`)}`} target="_blank" rel="noopener">Questions now? WhatsApp us</a>
       </div>
     );
@@ -152,17 +162,19 @@ export function InterestForm({ exam, plan, source, title, sub, submit, done, cho
         {err("name")}
       </div>
 
-      <div className={"book-f" + (errors.phone ? " err" : "")}>
-        <label htmlFor={`${uid}-phone`}>WhatsApp number</label>
-        <div className="book-tel">
-          <span aria-hidden="true">+91</span>
-          <input id={`${uid}-phone`} data-field="phone" type="tel" inputMode="numeric" autoComplete="tel-national"
-            placeholder="98765 43210" value={phone} maxLength={16}
-            onChange={(e) => { setPhone(e.target.value); clear("phone"); }}
-            aria-invalid={!!errors.phone} aria-describedby={desc("phone")} />
+      {askPhone ? (
+        <div className={"book-f" + (errors.phone ? " err" : "")}>
+          <label htmlFor={`${uid}-phone`}>WhatsApp number</label>
+          <div className="book-tel">
+            <span aria-hidden="true">+91</span>
+            <input id={`${uid}-phone`} data-field="phone" type="tel" inputMode="numeric" autoComplete="tel-national"
+              placeholder="98765 43210" value={phone} maxLength={16}
+              onChange={(e) => { setPhone(e.target.value); clear("phone"); }}
+              aria-invalid={!!errors.phone} aria-describedby={desc("phone")} />
+          </div>
+          {err("phone")}
         </div>
-        {err("phone")}
-      </div>
+      ) : null}
 
       <fieldset className={"book-f" + (errors.status ? " err" : "")} aria-describedby={desc("status")}>
         <legend>Class</legend>

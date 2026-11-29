@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { APP_URL, CONTACT } from "@/lib/config";
 import { savedUtm } from "@/lib/utm";
+import { useAccount } from "@/lib/account";
 import { pixelCookie, track } from "@/lib/pixel";
 
 /* Accepts 98765 43210, +91 98765 43210, 098765 43210 and so on. */
@@ -22,6 +23,10 @@ export function ContactPopup() {
   const [step, setStep] = useState<"start" | "form" | "done">("start");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  /* Signed in to the app with a number on the account: no number to type (the app uses the account's). */
+  const account = useAccount();
+  const [needPhone, setNeedPhone] = useState(false);
+  const askPhone = needPhone || !(account?.signedIn && account.hasPhone);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -63,8 +68,8 @@ export function ContactPopup() {
     ev.preventDefault();
     if (sending) return;
     if (name.trim().length < 2) { setError("Enter your name."); return; }
-    const digits = tenDigits(phone);
-    if (!digits) { setError("Enter a 10-digit Indian mobile number."); return; }
+    const digits = askPhone ? tenDigits(phone) : "";
+    if (askPhone && !digits) { setError("Enter a 10-digit Indian mobile number."); return; }
     setError("");
     setSending(true);
     /* The pixel and the app both report this lead. One id makes Meta count it once. */
@@ -73,10 +78,14 @@ export function ContactPopup() {
       const res = await fetch(`${APP_URL}/api/leads`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), phone: digits, source: "contact-popup", page: window.location.pathname, eventId, fbp: pixelCookie("_fbp"), fbc: pixelCookie("_fbc"), utm: savedUtm() }),
+        // The sign-in cookie, so the app can use the account's number.
+        credentials: "include",
+        body: JSON.stringify({ name: name.trim(), ...(askPhone ? { phone: digits } : {}), source: "contact-popup", page: window.location.pathname, eventId, fbp: pixelCookie("_fbp"), fbc: pixelCookie("_fbc"), utm: savedUtm() }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
+        // Signed out since the page loaded: ask for the number after all.
+        if (!askPhone && res.status === 400 && /mobile number/i.test(data?.error || "")) setNeedPhone(true);
         throw new Error(typeof data?.error === "string" ? data.error : "We could not save your request.");
       }
       track("Lead", {}, eventId);
@@ -103,15 +112,19 @@ export function ContactPopup() {
       {step === "done" ? (
         <div className="cpop-head" role="status">
           <h2 id="cpop-title">We will call you soon</h2>
-          <p>A counsellor will call {phone.trim()} shortly.</p>
+          <p>A counsellor will call {askPhone ? phone.trim() : "the number on your account"} shortly.</p>
         </div>
       ) : step === "form" ? (
         <form className="cpop-form" onSubmit={submit} noValidate>
           <h2 id="cpop-title">Request a call back</h2>
           <label htmlFor="cpop-name">Your name</label>
           <input id="cpop-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} autoFocus />
-          <label htmlFor="cpop-phone">Mobile number</label>
-          <input id="cpop-phone" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel-national" placeholder="98765 43210" maxLength={16} />
+          {askPhone ? (
+            <>
+              <label htmlFor="cpop-phone">Mobile number</label>
+              <input id="cpop-phone" type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel-national" placeholder="98765 43210" maxLength={16} />
+            </>
+          ) : null}
           {error ? <p className="cpop-err" role="alert">{error}</p> : null}
           <button className="btn btn--block" type="submit" disabled={sending}>{sending ? "Sending…" : "Call me back"}</button>
           <p className="cpop-fine">Divergent Classes may call or WhatsApp you about courses. See the <a href="/privacy/">privacy policy</a>.</p>
