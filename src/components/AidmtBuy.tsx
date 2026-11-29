@@ -82,7 +82,7 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
-    void getAccount().then((a) => { if (live) setSignedIn(a.student); });
+    void getAccount().then((a) => { if (live) setSignedIn(a.student && a.hasPhone); });
     return () => { live = false; };
   }, []);
 
@@ -122,7 +122,9 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
     setError("");
     if (!cart.length) return setError("Tick a mock to buy.");
     // Tapped before the app answered: wait for it, so a signed-in student is not asked for a number.
-    const mine = signedIn ?? (await getAccount()).student;
+    const acct = await getAccount();
+    // Skip the number only when the account has one.
+    const mine = signedIn ?? (acct.student && acct.hasPhone);
     if (signedIn === null) setSignedIn(mine);
     if (!mine && !/^[6-9]\d{9}$/.test(digits)) return setError("Enter your 10-digit mobile number.");
     setStep({ k: "paying" });
@@ -158,7 +160,7 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
           const v = await fetch(VERIFY, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r) }).then((x) => x.json()).catch(() => null);
           track("Purchase", { content_type: "product", content_ids: ["aidmt"], content_name: "AIDMT", currency: "INR", value: amount / 100, num_items: cart.length }, orderId);
           // Paid either way: the gateway also tells the app. Only the next step differs.
-          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine });
+          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine: mine || !!v?.data?.signedIn });
         },
       });
       rzp.on("payment.failed", (r) => setError(r.error?.description ? `Payment failed: ${r.error.description}. No money was taken; try again.` : "Payment failed. No money was taken; try again."));

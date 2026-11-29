@@ -7,11 +7,12 @@ import { APP_URL } from "./config";
    and shared by every form. Never who: only whether they are signed in, as a
    student, and whether the account has a mobile number.
 
-   Signed in as a student: the buy dialogs (MasterclassBuy, AidmtBuy) put the
-   order on the account and ask for no number.
-   Signed in with a number on the account: the call and interest forms
-   (LeadForm, InterestForm, ContactPopup) ask for no number either; the app's
-   api/leads uses the account's. */
+   Signed in with a number on the account: no form asks for one. The buy
+   dialogs (MasterclassBuy, AidmtBuy, students only) put the order on the
+   account; the call and interest forms (LeadForm, InterestForm,
+   ContactPopup) send no number and the app's api/leads uses the account's.
+   Signed in with no number on the account: the number is asked, once. A
+   purchase saves it to the account. */
 export type Account = { signedIn: boolean; student: boolean; hasPhone: boolean };
 
 const NOBODY: Account = { signedIn: false, student: false, hasPhone: false };

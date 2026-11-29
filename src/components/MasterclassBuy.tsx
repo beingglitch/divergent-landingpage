@@ -56,10 +56,12 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
   const digits = phone.replace(/\D/g, "").slice(-10);
   /* null until the app answers. */
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  /* Signed in as a student, number or not. */
+  const [student, setStudent] = useState(false);
 
   useEffect(() => {
     let live = true;
-    void getAccount().then((a) => { if (live) setSignedIn(a.student); });
+    void getAccount().then((a) => { if (live) { setSignedIn(a.student && a.hasPhone); setStudent(a.student); } });
     return () => { live = false; };
   }, []);
 
@@ -94,7 +96,9 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
     setError("");
     if (!mode || !price) return setError("Pick a plan.");
     // Tapped before the app answered: wait for it, so a signed-in student is not asked for a number.
-    const mine = signedIn ?? (await getAccount()).student;
+    const acct = await getAccount();
+    // Skip the number only when the account has one.
+    const mine = signedIn ?? (acct.student && acct.hasPhone);
     if (signedIn === null) setSignedIn(mine);
     if (!mine && !/^[6-9]\d{9}$/.test(digits)) {
       // On a short phone the field can sit under the Pay bar: bring it up.
@@ -135,7 +139,7 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
           const v = await fetch(VERIFY, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r) }).then((x) => x.json()).catch(() => null);
           track("Purchase", { ...CONTENT, currency: "INR", value: amount / 100, num_items: 1 }, orderId);
           // Paid either way: the gateway also tells the app. Only the next step differs.
-          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine });
+          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine: mine || !!v?.data?.signedIn });
         },
       });
       rzp.on("payment.failed", (r) => setError(r.error?.description ? `Payment failed: ${r.error.description}. No money was taken; try again.` : "Payment failed. No money was taken; try again."));
@@ -189,7 +193,7 @@ export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { c
               <span aria-hidden="true">+91</span>
               <input ref={telRef} id="mc-buy-tel" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" maxLength={16} value={phone} onChange={(e) => { setPhone(e.target.value); setError(""); }} />
             </div>
-            <small className="mcb-hint">No sign-up. The course goes on this number; sign in with it after paying.</small>
+            <small className="mcb-hint">{student ? "We’ll save it to your account." : "No sign-up. The course goes on this number; sign in with it after paying."}</small>
           </div>}
 
           {error ? <p className="buy-err" role="alert">{error}</p> : null}
