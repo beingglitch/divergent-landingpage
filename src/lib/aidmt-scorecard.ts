@@ -25,7 +25,7 @@ export const FEATURES: Feature[] = [
   { id: "parts", short: "Parts", title: "Part by part", heading: "Which part pulls you down?" },
   { id: "skills", short: "Skills", title: "Skill map", heading: "Your strongest skills" },
   { id: "accuracy", short: "Accuracy", title: "Accuracy", heading: "Is guessing costing you marks?" },
-  { id: "time", short: "Time", title: "Marks against time", heading: "Which questions ate your time?", soon: true },
+  { id: "time", short: "Time", title: "Marks against time", heading: "Which questions ate your time?" },
   { id: "missed", short: "Easy misses", title: "Easy ones you missed", heading: "Easy marks you missed" },
   { id: "progress", short: "Progress", title: "Mock to mock", heading: "Are you improving?" },
   { id: "colleges", short: "Colleges", title: "Colleges in range", heading: "Which colleges are in reach?", soon: true },
