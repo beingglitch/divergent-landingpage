@@ -2,18 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_URL } from "@/lib/config";
-import { rupees, type MasterclassMode, type ModeKey, type Prices } from "@/lib/masterclass";
+import { rupees, type Offer } from "@/lib/masterclass";
 import { track } from "@/lib/pixel";
 import { savedUtm } from "@/lib/utm";
 
 /* A program (lib/masterclass) bought right here, in one tap, as AIDMT is on
    /aidmt/ (components/AidmtBuy): every Enrol on a program page is a link to
    the course in the app marked data-mc-buy (its mode, or empty), and this
-   opens the dialog instead. Live or Recorded, a mobile number, then
-   Razorpay. The order belongs to that number (app lib/guest-checkout and
+   opens the dialog instead. The program's plans as the app sells them
+   (lib/masterclass getProgramOffers), a mobile number, then Razorpay.
+   Signed in to the app as a student, there is no number to type: the order
+   goes on that account. The order belongs to that number (app lib/guest-checkout and
    api/public/course-checkout), so after paying the buyer signs in with it
-   and the course is there. Prices are the app's (lib/masterclass
-   getMasterclassPrices); checkout works them out again either way.
+   and the course is there. Checkout works the prices out again either way.
 
    The Pixel: ViewContent when the dialog opens, InitiateCheckout on Pay,
    Purchase once paid, with the Razorpay order id the app sends Meta too. */
@@ -44,27 +45,36 @@ const SESSION_URL = `${APP_URL}/api/public/session`;
 
 /* course: the app's course slug. name: the program, as the buyer reads it.
    includes: one line on what every mode has. */
-export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl }: { course: string; name: string; includes: string; modes: MasterclassMode[]; prices: Prices; enrolUrl: string }) {
+/* The session check, once per page: the dialog waits on it before asking
+   for a number, so a signed-in student never sees the box. */
+let session: Promise<boolean> | null = null;
+function signedInStudent(): Promise<boolean> {
+  session ??= fetch(SESSION_URL, { credentials: "include" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => !!d?.signedIn && !!d?.student)
+    .catch(() => false);
+  return session;
+}
+
+export function MasterclassBuy({ course, name, includes, offers, enrolUrl }: { course: string; name: string; includes: string; offers: Offer[]; enrolUrl: string }) {
   const CONTENT = useMemo(() => ({ content_type: "product", content_ids: [course], content_name: name }), [course, name]);
   const ref = useRef<HTMLDialogElement>(null);
   const telRef = useRef<HTMLInputElement>(null);
-  const sellable = modes.filter((m) => prices[m.key]);
-  const [picked, setPicked] = useState<ModeKey | null>(sellable[0]?.key ?? null);
+  const sellable = useMemo(() => offers.filter((o) => o.price), [offers]);
+  const [picked, setPicked] = useState<string | null>(sellable[0]?.id ?? null);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
   const [step, setStep] = useState<Step>({ k: "pick" });
-  const mode = sellable.find((m) => m.key === picked) ?? null;
-  const price = mode ? prices[mode.key]! : null;
+  const mode = sellable.find((o) => o.id === picked) ?? null;
+  const price = mode?.price ?? null;
   const digits = phone.replace(/\D/g, "").slice(-10);
-  const [signedIn, setSignedIn] = useState(false);
+  /* null until the app answers. */
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const ctrl = new AbortController();
-    fetch(SESSION_URL, { credentials: "include", signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setSignedIn(!!d?.signedIn && !!d?.student))
-      .catch(() => {});
-    return () => ctrl.abort();
+    let live = true;
+    void signedInStudent().then((v) => { if (live) setSignedIn(v); });
+    return () => { live = false; };
   }, []);
 
   /* Every Enrol on the page opens this, its own program picked. */
@@ -74,8 +84,8 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
       // A browser with no <dialog> (Safari before iOS 15.4) follows the link to the course in the app instead.
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || typeof ref.current?.showModal !== "function") return;
       e.preventDefault();
-      const want = a.dataset.mcBuy as ModeKey | "";
-      if (want && modes.some((m) => m.key === want && prices[m.key])) setPicked(want);
+      const want = a.dataset.mcBuy || "";
+      if (want && sellable.some((o) => o.id === want)) setPicked(want);
       setError("");
       setStep({ k: "pick" });
       ref.current?.showModal();
@@ -85,7 +95,7 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [modes, prices, CONTENT]);
+  }, [sellable, CONTENT]);
 
   /* After paying, on to the app: sign in with the same number, then the course. */
   useEffect(() => {
@@ -96,8 +106,11 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
 
   async function pay() {
     setError("");
-    if (!mode || !price) return setError("Pick Live or Recorded.");
-    if (!signedIn && !/^[6-9]\d{9}$/.test(digits)) {
+    if (!mode || !price) return setError("Pick a plan.");
+    // Tapped before the app answered: wait for it, so a signed-in student is not asked for a number.
+    const mine = signedIn ?? (await signedInStudent());
+    if (signedIn === null) setSignedIn(mine);
+    if (!mine && !/^[6-9]\d{9}$/.test(digits)) {
       // On a short phone the field can sit under the Pay bar: bring it up.
       telRef.current?.scrollIntoView({ block: "center" });
       telRef.current?.focus({ preventScroll: true });
@@ -108,13 +121,13 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
     try {
       const [ready, res] = await Promise.all([
         loadRazorpay(),
-        fetch(CHECKOUT, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...(signedIn ? {} : { phone: digits }), course, plan: mode.plan, utm: savedUtm() }) }),
+        fetch(CHECKOUT, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...(mine ? {} : { phone: digits }), course, plan: mode.plan, utm: savedUtm() }) }),
       ]);
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
         setStep({ k: "pick" });
         // Signed out since the dialog loaded: ask for the number after all.
-        if (signedIn && /mobile number/i.test(json?.error || "")) setSignedIn(false);
+        if (mine && /mobile number/i.test(json?.error || "")) setSignedIn(false);
         return setError(json?.error || "Could not start the payment. Please try again.");
       }
       if (!ready || !window.Razorpay) {
@@ -128,7 +141,7 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
         key: keyId, order_id: orderId, amount, currency,
         name: "Divergent Classes",
         description: `${name} · ${mode.short}`,
-        ...(signedIn ? {} : { prefill: { contact: `+91${digits}` } }),
+        ...(mine ? {} : { prefill: { contact: `+91${digits}` } }),
         theme: { color: "#209bd2" },
         modal: { ondismiss: () => { setStep({ k: "pick" }); ref.current?.showModal(); } },
         handler: async (r: Record<string, string>) => {
@@ -136,7 +149,7 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
           const v = await fetch(VERIFY, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r) }).then((x) => x.json()).catch(() => null);
           track("Purchase", { ...CONTENT, currency: "INR", value: amount / 100, num_items: 1 }, orderId);
           // Paid either way: the gateway also tells the app. Only the next step differs.
-          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine: signedIn });
+          setStep({ k: "done", next: v?.data?.next || enrolUrl, phone: digits, mine });
         },
       });
       rzp.on("payment.failed", (r) => setError(r.error?.description ? `Payment failed: ${r.error.description}. No money was taken; try again.` : "Payment failed. No money was taken; try again."));
@@ -167,12 +180,12 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
             <button type="button" className="buy-x" aria-label="Close" onClick={close}><span aria-hidden="true">×</span></button>
           </div>
           <fieldset className="mcb-modes">
-            <legend className="buy-k">Choose your program</legend>
+            <legend className="buy-k">Choose your plan</legend>
             {sellable.map((m) => {
-              const p = prices[m.key]!;
+              const p = m.price!;
               return (
-                <label key={m.key} className={"buy-row buy-pick mcb-mode" + (picked === m.key ? " on" : "")}>
-                  <input type="radio" name="mc-mode" checked={picked === m.key} onChange={() => setPicked(m.key)} />
+                <label key={m.id} className={"buy-row buy-pick mcb-mode" + (picked === m.id ? " on" : "")}>
+                  <input type="radio" name="mc-mode" checked={picked === m.id} onChange={() => setPicked(m.id)} />
                   <span className="buy-name"><b>{m.name}</b><span>{m.line}</span></span>
                   <span className="mcb-price">
                     <b>{rupees(p.price)}</b>
@@ -184,7 +197,7 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
           </fieldset>
           <p className="mcb-incl">{includes}</p>
 
-          {signedIn ? null : <div className="book-f buy-phone">
+          {signedIn === null ? null : signedIn ? <p className="mcb-hint mcb-acct">You’re signed in. The course goes on your account.</p> : <div className="book-f buy-phone">
             <label htmlFor="mc-buy-tel">Mobile number</label>
             <div className="book-tel">
               <span aria-hidden="true">+91</span>
@@ -198,7 +211,7 @@ export function MasterclassBuy({ course, name, includes, modes, prices, enrolUrl
             <p className="buy-total">
               <b>{price ? rupees(price.price) : "₹0"}</b>
               {price && price.listPrice > price.price ? <s>{rupees(price.listPrice)}</s> : null}
-              <span>{price?.offer ? `${price.offer} applied` : mode ? `${mode.short} program` : "Pick a program"}</span>
+              <span>{price?.offer ? `${price.offer} applied` : mode ? mode.name : "Pick a plan"}</span>
             </p>
             <button type="submit" className="btn" disabled={!mode || step.k === "paying"}>
               {step.k === "paying" ? "Opening payment…" : price ? `Pay ${rupees(price.price)}` : "Pay"}
