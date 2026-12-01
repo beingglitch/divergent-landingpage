@@ -90,7 +90,7 @@ function sittingLink(s: AidmtSitting, state: AidmtState, enrolUrl: string): { hr
   /* Closed, but open to late attempts (never ranked): free ones go straight to the paper,
      paid ones to the app's AIDMT page, where they are bought and then attempted. */
   if (s.late && (state === "after" || state === "done")) {
-    if (s.lateFree && s.examPath) return { href: `${APP_URL}${s.examPath}`, text: "Attempt free · Not ranked" };
+    if ((s.lateFree || s.free) && s.examPath) return { href: `${APP_URL}${s.examPath}`, text: "Attempt free · Not ranked" };
     return { href: `${APP_URL}/dashboard/aidmt`, text: "Attempt · Not ranked" };
   }
   if (state === "live") return s.examPath ? { href: `${APP_URL}${s.examPath}`, text: "On now · Attempt" } : { href: enrolUrl, text: "On now · Register", buy: s.key };
