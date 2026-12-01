@@ -2838,3 +2838,7 @@ html:has(.tw-dlg[open]){overflow:hidden}
 .qd-next{display:inline-flex;align-items:center;gap:8px;margin:0;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.88);color:#0B0B0C;font-size:14px;font-weight:600}
 .qd-next b{font-weight:750}
 .ach-tmrw{display:inline-flex;align-items:center;min-height:52px;padding:0 4px;color:var(--ink-2);font-weight:650}
+
+/* A closed AIDMT sitting still open to late attempts (never ranked): plain, not greyed like Done. */
+.aidmt-tl-i.is-late{border-color:var(--ink)}
+.aidmt-tl-i.is-late .aidmt-tl-st{background:var(--blue-100);border-color:var(--blue-200);color:var(--ink)}

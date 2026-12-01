@@ -87,6 +87,12 @@ function windowText(s: AidmtSitting): string {
    the visitor to sign in first, then opens it). Still to come: Register. */
 /* buy: the sitting a Register opens in the buy dialog (AidmtBuy). */
 function sittingLink(s: AidmtSitting, state: AidmtState, enrolUrl: string): { href: string; text: string; buy?: string } | null {
+  /* Closed, but open to late attempts (never ranked): free ones go straight to the paper,
+     paid ones to the app's AIDMT page, where they are bought and then attempted. */
+  if (s.late && (state === "after" || state === "done")) {
+    if (s.lateFree && s.examPath) return { href: `${APP_URL}${s.examPath}`, text: "Attempt free · Not ranked" };
+    return { href: `${APP_URL}/dashboard/aidmt`, text: "Attempt · Not ranked" };
+  }
   if (state === "live") return s.examPath ? { href: `${APP_URL}${s.examPath}`, text: "On now · Attempt" } : { href: enrolUrl, text: "On now · Register", buy: s.key };
   if (state === "next") return { href: enrolUrl, text: "Next · Register", buy: s.key };
   if (state === "later") return { href: enrolUrl, text: "Register", buy: s.key };
@@ -107,9 +113,10 @@ export function AidmtSchedule({ builtAt, series, price, live, enrolUrl }: { buil
         const guide = s.guide && (!s.guide.href.startsWith("/blog/") || live.includes(s.guide.href)) ? s.guide : null;
         const link = sittingLink(s, state, enrolUrl);
         /* The sitting's own price; the series price only when the LMS did not say. */
-        const cost = s.free ? 0 : s.price ?? price;
+        const late = Boolean(s.late && (state === "after" || state === "done"));
+        const cost = s.free || (late && s.lateFree) ? 0 : s.price ?? price;
         return (
-          <li key={s.key} className={`aidmt-tl-i is-${state}${cost === 0 ? " is-free" : ""}`}>
+          <li key={s.key} className={`aidmt-tl-i is-${late ? "late" : state}${cost === 0 ? " is-free" : ""}`}>
             <p className="aidmt-tl-d">{days(s)}</p>
             <div className="aidmt-tl-b">
               <p className="aidmt-tl-h"><b>{s.name}</b>{s.exam ? <span className="aidmt-tl-x">{s.exam}</span> : null}</p>

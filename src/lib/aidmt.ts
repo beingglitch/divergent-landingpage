@@ -29,6 +29,9 @@ export type AidmtSitting = {
   price?: number | null;
   /* The paper in the app once it is published, e.g. /dashboard/courses/aidmt-2026/tests/abc. */
   examPath?: string | null;
+  /* Still attempted after it closes, never ranked: free for anyone (lateFree) or still bought. */
+  late?: boolean;
+  lateFree?: boolean;
 };
 
 type Item = { title: string; body: string };
@@ -182,7 +185,7 @@ export function localLink(href: string): string {
 }
 
 type Api = Omit<Aidmt, "series" | "enrolUrl"> & {
-  sittings: { id: string; name: string; exam: string; detail: string; opens: string; closes: string; results: string | null; solutions: string; free: boolean; guide: { href: string; label: string } | null; price?: number; examPath?: string | null }[];
+  sittings: { id: string; name: string; exam: string; detail: string; opens: string; closes: string; results: string | null; solutions: string; free: boolean; guide: { href: string; label: string } | null; price?: number; examPath?: string | null; late?: boolean; lateFree?: boolean }[];
 };
 
 /* AIDMT from the LMS, or FALLBACK. Sections missing from the answer keep the fallback's. */
@@ -206,6 +209,8 @@ export async function getAidmt(): Promise<Aidmt> {
       guide: s.guide ? { href: localLink(s.guide.href), label: s.guide.label } : null,
       price: typeof s.price === "number" ? s.price : null,
       examPath: typeof s.examPath === "string" && s.examPath.startsWith("/") ? s.examPath : null,
+      late: s.late === true,
+      lateFree: s.late === true && s.lateFree === true,
     }));
     const { sittings: _sittings, ...text } = data;
     void _sittings;
