@@ -29,6 +29,6 @@ export const FEATURES: Feature[] = [
   { id: "missed", short: "Easy misses", title: "Easy ones you missed", heading: "Easy marks you missed" },
   { id: "progress", short: "Progress", title: "Mock to mock", heading: "Are you improving?" },
   { id: "colleges", short: "Colleges", title: "Colleges in range", heading: "Which colleges are in reach?", soon: true },
-  { id: "plan", short: "AI plan", title: "Your plan", heading: "Your AI study plan", soon: true },
+  { id: "plan", short: "Study plan", title: "Your plan", heading: "Your study plan", soon: true },
   { id: "share", short: "Share", title: "A rank card to share", heading: "Share your rank" },
 ];

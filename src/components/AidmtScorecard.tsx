@@ -841,7 +841,7 @@ function PlanCard() {
     <section className="sc-card sc-plan" ref={box}>
       <header className="sc-card-h">
         <h4>Your plan</h4>
-        <span className="sc-ai"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" fill="currentColor" /></svg>AI analysis</span>
+        <span className="sc-ai"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" fill="currentColor" /></svg>Auto analysis</span>
       </header>
       <p className="sc-plan-up">Your score could rise from <b>{score}</b> to <b>{Math.round(score + (s.plan.to - score) * p)}</b></p>
       <ol className="sc-focus">

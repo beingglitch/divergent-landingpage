@@ -216,6 +216,6 @@ export function homeTools({ predictorReady }: { predictorReady: boolean }): Tool
     { key: "readiness", name: "Readiness check", sub: "2 minutes. Know your level.", tag: "Quiz", icon: "gauge", tone: "cream", href: "/nid-masterclass/#check" },
     { key: "live", name: "Free live class", sub: "Sit in on a real class.", tag: "Free", icon: "live", tone: "mint", href: FREE_CLASS_URL },
     { key: "scholarship", name: "Scholarship test", sub: "Free to register.", tag: "Free", icon: "medal", tone: "cream", href: `${APP_URL}/scholarship` },
-    { key: "prep-ai", name: "Prep AI", sub: "Ask any doubt, any hour.", tag: "Coming soon", icon: "spark", tone: "ink", href: "#", wide: true, soon: true },
+    { key: "prep-ai", name: "Doubt Desk", sub: "Ask any doubt, any hour.", tag: "Coming soon", icon: "spark", tone: "ink", href: "#", wide: true, soon: true },
   ];
 }

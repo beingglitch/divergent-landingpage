@@ -148,7 +148,7 @@ const PRIVATE: Msg[] = [
 
 const AI: Msg[] = [
   { who: "You", role: "you", text: "Sum up today’s class in three lines." },
-  { who: "AI mentor", role: "ai", text: "1. Draw the horizon (your eye level) first. 2. Parallel edges meet at one vanishing point. 3. In 2-point, verticals stay vertical." },
+  { who: "Study helper", role: "ai", text: "1. Draw the horizon (your eye level) first. 2. Parallel edges meet at one vanishing point. 3. In 2-point, verticals stay vertical." },
 ];
 
 type Room = "everyone" | "mentor" | "ai";
@@ -375,7 +375,7 @@ export function MasterclassLive({ mentor, enrolHref, program, classes }: { mento
                   <div className="lc-rooms" role="group" aria-label="Send to">
                     <button type="button" aria-pressed={room === "everyone"} className={room === "everyone" ? "on" : ""} onClick={() => setRoom("everyone")}>{Icon.people}Everyone</button>
                     <button type="button" aria-pressed={room === "mentor"} className={room === "mentor" ? "on" : ""} onClick={() => setRoom("mentor")}>{Icon.lock}Mentor only</button>
-                    <button type="button" aria-pressed={room === "ai"} className={room === "ai" ? "on" : ""} onClick={() => setRoom("ai")}>{Icon.spark}AI mentor</button>
+                    <button type="button" aria-pressed={room === "ai"} className={room === "ai" ? "on" : ""} onClick={() => setRoom("ai")}>{Icon.spark}Study helper</button>
                   </div>
                   <form className="lc-send" onSubmit={send}>
                     <input type="text" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Message the class" aria-label="Message the class" maxLength={140} />
