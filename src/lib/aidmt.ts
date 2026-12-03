@@ -226,6 +226,12 @@ export async function getAidmt(): Promise<Aidmt> {
   }
 }
 
+/* A mock still sold at t: one still to close, or a closed one still sold for
+   late attempts. Registration stays open while there is one, whatever date the
+   admin set for it to close. */
+export const onSale = (series: AidmtSitting[], t: Date) =>
+  series.some((s) => !s.free && (t <= ist(s.closes) || (s.late === true && !s.lateFree)));
+
 /* The last date a sitting has anything to show: its close or results. */
 export const sittingEnds = (s: AidmtSitting) => [s.closes, s.results].filter((d): d is string => !!d).sort().at(-1)!;
 

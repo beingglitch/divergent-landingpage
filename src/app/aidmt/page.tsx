@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { pageMeta } from "@/lib/meta";
 import { CONTACT, PLANS_HREF } from "@/lib/config";
-import { aidmtDays, getAidmt, leadOffer, rupees } from "@/lib/aidmt";
+import { aidmtDays, getAidmt, leadOffer, onSale, rupees } from "@/lib/aidmt";
 import { AidmtSchedule } from "@/components/Aidmt";
 import { AidmtBuyBar, AidmtChallenge, AidmtFaqMore, AidmtOffer } from "@/components/AidmtPromo";
 import { getPosts } from "@/lib/blog";
@@ -87,7 +87,9 @@ export default async function AidmtPage() {
   const paid = a.series.filter((s) => !s.free);
   const allFree = paid.length === 0 || pricing.perSitting <= 0;
   const register = allFree ? "Register free" : `Register for ${rupees(pricing.perSitting)}`;
-  const closed = a.registrationEnds ? new Date(a.registrationEnds) < new Date() : false;
+  /* Closed only once the admin's date has passed and no mock is still sold (onSale). */
+  const now = new Date();
+  const closed = a.registrationEnds ? new Date(a.registrationEnds) < now && !onSale(a.series, now) : false;
   /* Every Register opens the buy dialog (AidmtBuy); the link is the fallback before it loads. */
   const registerLink = (cls: string) => (closed ? null : <a className={cls} href={a.enrolUrl} data-aidmt-buy="">{register} <Arrow /></a>);
   const parts = a.pattern.parts;
