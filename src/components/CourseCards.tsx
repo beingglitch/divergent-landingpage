@@ -1,5 +1,10 @@
 import { fromPrice, PLANS_HREF } from "@/lib/config";
 import { getCourses, isMainCourse, type SiteCourse } from "@/lib/courses";
+import { NID_21, NIFT_30, UCEED_45 } from "@/lib/masterclass";
+
+/* A program with a page of its own here: its card opens that page, the same
+   one the home page's posters open, rather than the app. */
+const PROGRAM_PAGES: Record<string, string> = Object.fromEntries([NIFT_30, NID_21, UCEED_45].map((p) => [p.course, p.path]));
 
 /* The course cards, exactly the courses the app shows on its own course
    list (LMS admin, Content > Courses) with "Show on divergentclasses.com"
@@ -11,8 +16,9 @@ const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 function CourseCard({ c }: { c: SiteCourse }) {
   const main = isMainCourse(c);
-  const href = main ? PLANS_HREF : c.href;
-  const ext = !main && c.external ? { target: "_blank", rel: "noopener" } : {};
+  const page = PROGRAM_PAGES[c.slug];
+  const href = main ? PLANS_HREF : page ?? c.href;
+  const ext = !main && !page && c.external ? { target: "_blank", rel: "noopener" } : {};
   const free = c.price === 0 && !c.priceFrom;
   return (
     <li className={"ccard" + (main ? " ccard--feat" : "")} data-exams={c.exams.join(" ")} data-classes={(c.classes ?? []).join(" ")}>
@@ -41,7 +47,7 @@ function CourseCard({ c }: { c: SiteCourse }) {
             )}
             {!main && c.originalPrice ? <s>{inr(c.originalPrice)}</s> : null}
           </p>
-          <a className="btn btn--sm" href={href} {...ext}>{main ? "See plans" : free ? "Enrol free" : c.external ? "See courses" : "Buy now"}</a>
+          <a className="btn btn--sm" href={href} {...ext}>{main ? "See plans" : page ? "See the program" : free ? "Enrol free" : c.external ? "See courses" : "Buy now"}</a>
         </div>
       </div>
     </li>

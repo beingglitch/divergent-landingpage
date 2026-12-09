@@ -48,14 +48,18 @@ export type Offer = { id: string; kind: ModeKey; plan: string; name: string; sho
 
 export type Topic = { name: string; detail: string; img: string | null; w: number; h: number; size: "tall" | "wide" | "" | "colour" | "solve" | "exam" };
 export type ReviewNote = { good: boolean; x: number; y: number; text: string };
-export type Day = "mc" | "review" | "mock";
+/* work: a day for the topic's assignment, no class. */
+export type Day = "mc" | "review" | "mock" | "work";
 /* A stretch of the program on the map: a week, or a block of days. */
 export type Phase = { label: string; title: string; topics: string[]; days: Day[] };
 
 export type Program = {
   /* The page, with its trailing slash. */
   path: string;
-  exam: "NID" | "UCEED";
+  exam: "NID" | "UCEED" | "NIFT";
+  /* false: the program has no AIDMT mocks, so the page leaves out the
+     readiness quiz, the mock scorecards and the 60 second question. */
+  aidmt?: boolean;
   /* The course's slug in the app. */
   course: string;
   /* "21 Days NID Masterclass 2027": the dialog, the pixel and messages. */
@@ -83,7 +87,7 @@ export type Program = {
   topics: Topic[];
   review: { img: string; w: number; h: number; mark: string; after: string; notes: ReviewNote[] };
   journey: { heading: string; lede: string; note: string; cols: number; phases: Phase[] };
-  mentors: { heading: string; lede: string; from: string[]; category: "nid" | "uceed" };
+  mentors: { heading: string; lede: string; from: string[]; category: "nid" | "uceed" | "nift" };
   /* The yellow band after the mock cards. */
   firstMock: string;
   /* The hero's second button: "Take free trial" to the course's classes in the app, instead of "See a class" on the page. */
@@ -359,6 +363,132 @@ export const UCEED_45: Program = {
   close: { heading: "45 days. IIT mentors. One final push for UCEED 2027.", lede: "Learn. Practise. Perform." },
   guide: { href: "/uceed/", label: "UCEED 2027: pattern, dates, colleges" },
   lead: { plan: "45 Days UCEED", source: "uceed-45-days" },
+};
+
+/* The 30 Days NIFT Masterclass 2027: it sells the app's course
+   "30 DAYS NIFT MASTERCLASS 2027". The batch runs 8 Dec 2026 to 8 Jan 2027;
+   NIFT 2027 is on 10 January 2027 (lib/home-content EXAM_DAYS). About 15
+   lectures, two review sessions, topic-wise assignments; no AIDMT mocks. */
+export const NIFT_30: Program = {
+  freeTrial: true,
+  aidmt: false,
+  path: "/nift-30-days/",
+  exam: "NIFT",
+  /* "30 DAYS NIFT MASTERCLASS 2027" in the LMS admin, Courses. */
+  course: process.env.NEXT_PUBLIC_NIFT30_SLUG || "nift-30-days-masterclass",
+  name: "30 Days NIFT Masterclass 2027",
+  short: "30 Days NIFT",
+  days: 30,
+  dayCols: 6,
+  classes: 15,
+  examDay: "2027-01-10",
+  examName: "NIFT 2027",
+  startsOn: "2026-12-08",
+  enrolEnds: null,
+  meta: {
+    title: "30 Days NIFT Masterclass 2027: final-stretch NIFT prep | Divergent Classes",
+    description: "A 30-day, mentor-led NIFT 2027 program: about 15 lectures on aptitude, reasoning, GK and creative ability, with mentors from NIFT, NID and IIT, live or recorded, with reviews and assignments.",
+  },
+  hero: {
+    pills: ["Class 12 & droppers", "NIFT 2027"],
+    title: "The final 30 days.",
+    highlight: "Your leap to NIFT.",
+    sub: "A focused, mentor-led program for the last stretch before NIFT: lectures for GAT and CAT with mentors from NIFT, NID and IIT, topic-wise assignments, live reviews and recordings.",
+  },
+  facts: [
+    { n: "30", k: "days" },
+    { n: "15", k: "lectures" },
+    { n: "2", k: "review sessions" },
+  ],
+  modes: [
+    {
+      key: "live",
+      /* "Recorded class · Live class · NIFT" */
+      plan: "recorded-class-live-class-nift",
+      name: "Live Masterclass",
+      short: "Live",
+      line: "In the room with your mentor.",
+      points: [
+        "Attend every lecture live",
+        "Ask doubts and get answers in class",
+        "Your work reviewed in live feedback",
+        "Recordings of every session for revision",
+      ],
+    },
+    {
+      key: "recorded",
+      /* "Recorded class · NIFT" */
+      plan: "recorded-class-nift",
+      name: "Recorded Masterclass",
+      short: "Recorded",
+      line: "The same lectures, at your pace.",
+      points: [
+        "Recordings of every lecture",
+        "Taught by the same mentors",
+        "Replay any topic, watch at 1.5× or 2×",
+        "Practise on your own schedule",
+      ],
+    },
+    {
+      key: "mentor",
+      /* "Personal mentor · Recorded class · Live class · NIFT" */
+      plan: "personal-mentor-recorded-class-live-class-nift",
+      name: "Personal Mentorship",
+      short: "Mentorship",
+      line: "Live lectures, with a mentor of your own.",
+      points: [
+        "Everything in the Live program",
+        "A personal mentor through your 30 days",
+        "Guidance one-on-one, not just in class",
+        "Recordings of every session for revision",
+      ],
+    },
+  ],
+  both: ["About 15 lectures", "Topic-wise assignments", "Session recordings", "NIFT, NID and IIT mentors", "Two review sessions"],
+  topics: [
+    { name: "Creative ability (CAT)", detail: "Drawing, composition and ideas, for the creative paper.", img: "/assets/img/work/work-01.webp", w: 900, h: 1200, size: "tall" },
+    { name: "Observation & visualisation", detail: "See the detail others miss, and draw a form from any side.", img: "/assets/img/work/work-06.webp", w: 900, h: 594, size: "wide" },
+    { name: "Design & fashion awareness", detail: "The GK NIFT asks: fashion, design and the world around it.", img: "/assets/img/work/work-05.webp", w: 900, h: 806, size: "" },
+    { name: "Everyday objects & ideas", detail: "Pull apart the things around you and make them better.", img: "/assets/img/work/work-12.webp", w: 900, h: 584, size: "wide" },
+    { name: "Creative thinking", detail: "Many ideas fast, then the one that stands out.", img: "/assets/img/work/work-11.webp", w: 900, h: 592, size: "" },
+    { name: "Colour & composition", detail: "Arrange a page so it reads the way you mean it to.", img: null, w: 0, h: 0, size: "colour" },
+    { name: "Aptitude & reasoning (GAT)", detail: "Maths, English and analytical questions, done fast.", img: null, w: 0, h: 0, size: "solve" },
+    { name: "NIFT question practice & strategy", detail: "Exam-style questions, a time plan and a final game plan.", img: null, w: 0, h: 0, size: "exam" },
+  ],
+  review: REVIEW,
+  journey: {
+    heading: "Your 30 days, mapped.",
+    lede: "A lecture every other day, an assignment on the topic in between, and two review sessions: one midway, one near the end.",
+    note: "An indicative plan. Your batch gets the exact timetable.",
+    cols: 5,
+    phases: [
+      { label: "Days 1 to 10", title: "Build the base", topics: ["Drawing", "Observation", "Visualisation"], days: ["mc", "work", "mc", "work", "mc", "work", "mc", "work", "mc", "work"] },
+      { label: "Days 11 to 20", title: "Think like a designer", topics: ["Creative thinking", "Colour", "Design awareness"], days: ["mc", "work", "mc", "work", "review", "mc", "work", "mc", "work", "mc"] },
+      { label: "Days 21 to 30", title: "Perform", topics: ["Aptitude", "Reasoning", "Exam strategy"], days: ["mc", "work", "mc", "work", "mc", "work", "mc", "review", "mc", "work"] },
+    ],
+  },
+  mentors: {
+    heading: "Taught by mentors from NIFT, NID and IIT.",
+    lede: "Mentors who know the NIFT paper, GAT and CAT, and how to approach both.",
+    from: ["NIFT", "NID", "IIT"],
+    category: "nift",
+  },
+  firstMock: "",
+  faqs: [
+    { q: "What is the 30 Days NIFT Masterclass 2027?", a: "An intensive, mentor-led program for the last stretch before NIFT 2027. It strengthens concepts, sharpens creative skills and revises the key areas of the NIFT entrance exam." },
+    { q: "When does it run?", a: "The batch runs from 8 December 2026 to 8 January 2027. NIFT 2027 is on 10 January 2027." },
+    { q: "Who can join?", a: "Class 12 students and droppers preparing for NIFT 2027." },
+    { q: "What is covered?", a: "About 15 expert-led lectures on aptitude, reasoning, GK and creative ability, with topic-wise assignments and two review sessions, one midway and one near the end." },
+    { q: "What is the difference between Live and Recorded?", a: "Live: attend sessions as they happen, join discussions, ask doubts and get live feedback, with the recordings for revision. Recorded: watch the recordings and learn at your own pace." },
+    { q: "What does Personal Mentorship add?", a: "Everything in Live, plus a mentor of your own who guides you one-on-one through the 30 days." },
+    { q: "How do I pay? Do I need an account?", a: "Tap Enrol, pick your plan, enter your mobile number and pay. No sign-up first: the course is on that number, so sign in with it afterwards and it is there. Already signed in to the app? It goes straight on your account, no number needed." },
+    { q: "Can I try a class first?", a: "Yes. Tap Attend a free live class to join one free class before you pay." },
+    { q: "Will I get recordings if I join Live?", a: "Yes. Live students also get the session recordings for revision." },
+    { q: "Is this a complete NIFT preparation course?", a: "No. It is an intensive short program of key concepts, expert guidance, assignments and reviews. It is not a replacement for a full-length course." },
+  ],
+  close: { heading: "30 days. Expert mentors. One final leap to NIFT 2027.", lede: "Learn. Create. Perform." },
+  guide: { href: "/nift/", label: "NIFT 2027: pattern, dates, campuses" },
+  lead: { plan: "30 Days NIFT Masterclass", source: "nift-30-days" },
 };
 
 export const rupees = (n: number) => "₹" + n.toLocaleString("en-IN");

@@ -20,7 +20,7 @@ const fmt = (n: number) => n.toLocaleString("en-IN");
 const NEXT: Record<PredictorExam, { href: string; label: string }> = {
   UCEED: { href: "/uceed/", label: "See the UCEED course" },
   NID: { href: "/nid-masterclass/", label: "Join the NID Masterclass" },
-  NIFT: { href: "/nift-interest/", label: "Get NIFT 2027 early access" },
+  NIFT: { href: "/nift-30-days/", label: "Join the NIFT Masterclass" },
 };
 
 /* The meter's colour zones and the closing rank mark, as shares of the bar,

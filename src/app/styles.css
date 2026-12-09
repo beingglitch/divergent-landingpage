@@ -2445,6 +2445,7 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 .jr-d.mc{background:var(--blue);color:#0B0B0C}
 .jr-d.review{background:var(--paper-2);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line)}
 .jr-d.mock{background:var(--yellow);color:#0B0B0C;box-shadow:inset 0 0 0 2px #0B0B0C}
+.jr-d.work{background:transparent;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2)}
 .jr-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:18px 0 0;font-size:14px;font-weight:650;color:var(--ink-2)}
 .jr-foot small{flex-basis:100%;font-size:13.5px;font-weight:500;color:var(--ink-3)}
 .jr-key{display:inline-flex;align-items:center;gap:7px}
@@ -2452,6 +2453,7 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 .jr-key.mc::before{background:var(--blue)}
 .jr-key.review::before{background:var(--paper-2);box-shadow:inset 0 0 0 1px var(--line-2)}
 .jr-key.mock::before{background:var(--yellow);box-shadow:inset 0 0 0 2px #0B0B0C}
+.jr-key.work::before{box-shadow:inset 0 0 0 1px var(--line-2)}
 @media (max-width:900px) and (min-width:561px){.jr{grid-template-columns:1fr}.jr-d{aspect-ratio:1}}
 @media (max-width:560px){
   .jr{display:flex;gap:10px;margin-inline:calc(-1 * var(--gutter));padding:0 var(--gutter) 6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--gutter);scrollbar-width:none}

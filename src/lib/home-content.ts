@@ -54,8 +54,20 @@ export type HomeFeed = { announcement: Announcement; slides: Slide[] };
 const work = (n: number) => ({ src: `/assets/img/work/work-${String(n).padStart(2, "0")}.webp`, caption: "" });
 
 const BUILT_IN: HomeFeed = {
-  announcement: { kind: "custom", badge: "New launch", text: "21 Days NID Masterclass", href: "/nid-masterclass/" },
+  announcement: { kind: "custom", badge: "New launch", text: "30 Days NIFT Masterclass", href: "/nift-30-days/" },
   slides: [
+    {
+      key: "nift-30", tab: "NIFT 30", href: "/nift-30-days/", theme: "blush",
+      kicker: "New · NIFT 2027", big: "30", unit: "days", title: "NIFT Masterclass",
+      line: "Mentors from NIFT, NID and IIT, all the way to the exam.",
+      chips: ["Live, recorded or mentor", "NIFT 10 Jan"], cta: "See the masterclass",
+      pictures: [
+        { src: "/assets/img/toppers/kalyani-nift-9.webp", caption: "AIR 9" },
+        { src: "/assets/img/toppers/navya-nift-7.webp", caption: "Cat. AIR 7" },
+        { src: "/assets/img/toppers/manya-nift-14.webp", caption: "Cat. AIR 14" },
+      ],
+      pictureStyle: "faces",
+    },
     {
       key: "nid-21", tab: "NID 21", href: "/nid-masterclass/", theme: "night",
       kicker: "New · NID DAT 2027", big: "21", unit: "days", title: "NID Masterclass",
@@ -76,18 +88,6 @@ const BUILT_IN: HomeFeed = {
       line: "Live classes, 10 full mocks and weekly feedback.",
       chips: ["Recorded, Live or Mentor", "Plans from ₹5,999"], cta: "See the plans",
       pictures: [work(5), work(12)], pictureStyle: "sheets",
-    },
-    {
-      key: "nift-2027", tab: "NIFT 2027", href: "/nift-interest/", theme: "blush",
-      kicker: "Opening soon", big: "NIFT", unit: "2027", title: "Be first in line",
-      line: "Our NIFT program opens soon. Get the plan and the fee first.",
-      chips: ["B.Des · B.FTech", "GAT + CAT"], cta: "Get first access",
-      pictures: [
-        { src: "/assets/img/toppers/kalyani-nift-9.webp", caption: "AIR 9" },
-        { src: "/assets/img/toppers/navya-nift-7.webp", caption: "Cat. AIR 7" },
-        { src: "/assets/img/toppers/manya-nift-14.webp", caption: "Cat. AIR 14" },
-      ],
-      pictureStyle: "faces",
     },
   ],
 };

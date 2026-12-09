@@ -158,6 +158,8 @@ export async function ProgramPage({ program: P }: { program: Program }) {
   const feat = offers.find((o) => o.kind === "mentor") ?? offers.find((o) => o.kind === "live") ?? null;
   let dayNo = 0;
   let mockNo = 0;
+  /* NIFT 30 has no AIDMT mocks: those sections stay off its page. */
+  const mocks = P.aidmt !== false;
 
   return (
     <div className="am mc">
@@ -219,6 +221,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
         </div>
       </section>
 
+      {mocks ? (
       <section className="section tint mc-check" id="check" data-dot="Readiness" aria-labelledby="check-h">
         <div className="wrap">
           <div className="am-head am-head--c">
@@ -228,6 +231,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
           <MasterclassQuiz exam={P.exam} days={P.days} enrolHref="#modes" whatsapp={CONTACT.whatsapp} />
         </div>
       </section>
+      ) : null}
 
       <section className="section" id="topics" data-dot="What you learn" aria-labelledby="topics-h">
         <div className="wrap">
@@ -294,7 +298,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
                 <ol className="jr-days" style={{ "--cols": String(P.journey.cols) } as CSSProperties}>
                   {w.days.map((d) => {
                     const day = ++dayNo;
-                    const label = d === "mc" ? "Class" : d === "mock" ? `AIDMT ${++mockNo}` : "Review";
+                    const label = d === "mc" ? "Class" : d === "mock" ? `AIDMT ${++mockNo}` : d === "work" ? "Assignment" : "Review";
                     return <li key={day} className={`jr-d ${d}`}><b>{day}</b><small>{label}</small></li>;
                   })}
                 </ol>
@@ -302,12 +306,14 @@ export async function ProgramPage({ program: P }: { program: Program }) {
             ))}
           </ol>
           <p className="jr-foot">
-            <span className="jr-key mc">Masterclass</span><span className="jr-key review">Review and feedback</span><span className="jr-key mock">AIDMT mock</span>
+            <span className="jr-key mc">Masterclass</span><span className="jr-key review">Review and feedback</span>{mocks ? <span className="jr-key mock">AIDMT mock</span> : <span className="jr-key work">Assignment</span>}
             <small>{P.journey.note}</small>
           </p>
         </div>
       </section>
 
+      {mocks && P.exam !== "NIFT" ? (
+      <>
       <SampleProvider samples={samplesFor(P.exam)}>
         <section className="sct-ch sct-ch--dark mk" id="mocks" data-dot="Mocks" aria-labelledby="mocks-h">
           <div className="sct-ch-in">
@@ -345,6 +351,8 @@ export async function ProgramPage({ program: P }: { program: Program }) {
           </div>
         </section>
       )}
+      </>
+      ) : null}
 
       <section className="section" id="results" data-dot="Results" aria-labelledby="by-h">
         <div className="wrap">
@@ -370,7 +378,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
         <div className="wrap">
           <div className="am-head am-head--c">
             <h2 className="h2" id="modes-h">Pick your program.</h2>
-            <p className="am-head-p">The same masterclasses and mocks in {offers.length > 2 ? "every plan" : "both"}. The difference is how you’re taught.</p>
+            <p className="am-head-p">The same masterclasses{mocks ? " and mocks" : ""} in {offers.length > 2 ? "every plan" : "both"}. The difference is how you’re taught.</p>
           </div>
           <ul className="pg">
             {offers.map((mode) => {
@@ -404,7 +412,7 @@ export async function ProgramPage({ program: P }: { program: Program }) {
         <div className="wrap if-band-in">
           <div>
             <h2 className="h2" id="if-h">Not ready to enrol yet?</h2>
-            <p className="lede">Leave your number. We’ll WhatsApp you the class timetable, the fee and the mock dates, and a mentor can answer your questions.</p>
+            <p className="lede">Leave your number. We’ll WhatsApp you the class timetable, the fee{mocks ? " and the mock dates" : ""}, and a mentor can answer your questions.</p>
             <ul className="mc-list">
               <li><Tick />The full timetable on WhatsApp</li>
               <li><Tick />A call back if you want one</li>
