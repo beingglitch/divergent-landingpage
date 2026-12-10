@@ -113,10 +113,10 @@
 .blog-prose figcaption{margin-top:14px;font-size:14.5px;line-height:1.5;color:var(--ink-3);text-align:center}
 .blog-prose hr{border:0;border-top:1px solid var(--line);margin:2.2em 0}
 .blog-prose code{font-size:.9em;background:var(--blue-50);border-radius:6px;padding:.1em .35em}
-.blog-prose pre{background:var(--ink);color:#fff;border-radius:var(--radius);padding:18px 20px;overflow-x:auto;font-size:15px;line-height:1.6}
+.blog-prose pre{background:var(--fill);color:#fff;border-radius:var(--radius);padding:18px 20px;overflow-x:auto;font-size:15px;line-height:1.6}
 .blog-prose pre code{background:none;padding:0}
 /* Tables read as spec sheets, ruled like the title block. */
-.blog-prose .blog-table{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1.5px solid var(--ink);border-radius:4px;background:#fff}
+.blog-prose .blog-table{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1.5px solid var(--ink);border-radius:4px;background:var(--paper)}
 .blog-prose table{display:table;width:100%;border-collapse:collapse;font-size:16px;line-height:1.5}
 .blog-prose .blog-table table{border-style:hidden;min-width:520px}
 .blog-prose th,.blog-prose td{border:1px solid var(--line-2);padding:11px 14px;text-align:left;vertical-align:top}
