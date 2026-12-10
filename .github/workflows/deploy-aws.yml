@@ -1,0 +1,101 @@
+name: Deploy to AWS
+
+# Builds the image, pushes it to Divergent's registry (ECR) and has the web
+# server switch to it without dropping requests (divergent-lms/infra/web).
+# Does nothing until the repository variables AWS_DEPLOY_ROLE_ARN and
+# AWS_REGISTRY are set (tofu output github_variables).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    # GitHub's arm64 runner builds for the Graviton server natively. On
+    # ubuntu-latest (set AWS_RUNNER) it still works, through emulation, slower.
+    runs-on: ${{ vars.AWS_RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [landing]
+    concurrency:
+      group: deploy-aws-${{ matrix.app }}
+      cancel-in-progress: false
+    env:
+      APP: ${{ matrix.app }}
+      AWS_REGION: ap-south-1
+      REPOSITORY: divergent-web/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - uses: aws-actions/amazon-ecr-login@v2
+
+      # The same settings the server runs with. A change to them makes a new
+      # image tag, because NEXT_PUBLIC_* values are baked in at build time.
+      - name: Production settings
+        id: settings
+        run: |
+          aws ssm get-parameter --with-decryption --name "/divergent-web/env/$APP" \
+            --query Parameter.Value --output text > "$RUNNER_TEMP/app.env"
+          hash=$(sha256sum "$RUNNER_TEMP/app.env" | cut -c1-12)
+          tag="${GITHUB_SHA::12}-$hash"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "image=${{ vars.AWS_REGISTRY }}/$REPOSITORY:$tag" >> "$GITHUB_OUTPUT"
+          if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$tag" >/dev/null 2>&1; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-qemu-action@v3
+        if: steps.settings.outputs.built != 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.settings.outputs.built != 'true'
+
+      - uses: docker/build-push-action@v6
+        if: steps.settings.outputs.built != 'true'
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.settings.outputs.image }}
+          build-args: |
+            APP=${{ matrix.app }}
+            ENV_HASH=${{ steps.settings.outputs.tag }}
+          secret-files: env=${{ runner.temp }}/app.env
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+      - name: Switch the server to it
+        env:
+          TAG: ${{ steps.settings.outputs.tag }}
+        run: |
+          rm -f "$RUNNER_TEMP/app.env"
+          id=$(aws ec2 describe-instances \
+            --filters Name=tag:Name,Values=divergent-web Name=instance-state-name,Values=running \
+            --query 'Reservations[0].Instances[0].InstanceId' --output text)
+          cmd=$(aws ssm send-command --instance-ids "$id" --document-name AWS-RunShellScript \
+            --comment "deploy $APP $TAG" --timeout-seconds 900 \
+            --parameters "{\"commands\":[\"/opt/divergent/deploy.sh $APP $TAG\"]}" \
+            --query Command.CommandId --output text)
+          status=Pending
+          for _ in $(seq 1 180); do
+            sleep 5
+            status=$(aws ssm get-command-invocation --command-id "$cmd" --instance-id "$id" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Success|Failed|Cancelled|TimedOut) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$cmd" --instance-id "$id" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text || true
+          echo "Deploy: $status"
+          [ "$status" = Success ]

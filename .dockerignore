@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+**/.env*
+!.env.example
+.git
+.vercel
+.claude
+.data
+.legacy
+coverage
+*.log
+*.tsbuildinfo
