@@ -19,10 +19,12 @@ RUN npm ci --no-audit --no-fund
 # Changes when the settings change, so a new setting is never hidden behind a cached build.
 ARG ENV_HASH=""
 ENV BUILD_STANDALONE=1
+# patch-next-standalone.js: request URLs use the visitor's address behind Caddy.
 RUN --mount=type=secret,id=env \
     node -e 'const fs=require("node:fs");if(fs.existsSync("/run/secrets/env"))process.loadEnvFile("/run/secrets/env");require("node:child_process").execSync(process.argv[1],{stdio:"inherit"})' \
       "npm run build" \
  && find .next/standalone -name '.env*' -delete \
+ && node scripts/patch-next-standalone.js ".next/standalone" \
  && mkdir -p public
 
 FROM base AS run
