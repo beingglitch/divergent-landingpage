@@ -11,7 +11,9 @@ import { getAccount } from "@/lib/account";
    link to the app marked data-aidmt-buy (its sitting, or empty); this opens
    the dialog instead. Free mocks are listed apart and sat in the app; paid
    ones are a tick list priced like the app's cart, then a mobile number and
-   Razorpay. The order belongs to that number (app lib/guest-checkout), so
+   Razorpay. A mock whose window has ended still sells when late attempts are
+   on (s.late): it is listed under Past mocks, attempted any time, never
+   ranked, and the scorecard shows an expected rank. The order belongs to that number (app lib/guest-checkout), so
    after paying the buyer signs in with it and the mocks are there.
 
    The Pixel: ViewContent when the dialog opens, InitiateCheckout on Pay,
@@ -61,6 +63,13 @@ function loadRazorpay(): Promise<boolean> {
 /* "AIDMT 2: UCEED Mock", with its exam only when the name does not say it. */
 const label = (s: AidmtSitting) => (s.exam && !s.name.toLowerCase().includes(s.exam.toLowerCase()) ? `${s.name} · ${s.exam}` : s.name);
 
+/* Its window is over. */
+const ended = (s: AidmtSitting, t: number) => ist(s.closes).getTime() <= t;
+/* Still to come, or ended with late attempts on (unranked). */
+const onSale = (series: AidmtSitting[], t: number) => series.filter((s) => !ended(s, t) || s.late);
+/* What it costs now: free for everyone, free after its end (lateFree), else its price. */
+const costOf = (s: AidmtSitting, t: number, perSitting: number) => (s.free || (ended(s, t) && s.lateFree) ? 0 : s.price ?? perSitting);
+
 type Step = { k: "pick" } | { k: "paying" } | { k: "done"; next: string; phone: string; mine: boolean };
 
 export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: AidmtSitting[]; offers: AidmtOffer[]; perSitting: number; enrolUrl: string }) {
@@ -71,10 +80,13 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
   const [error, setError] = useState("");
   const [step, setStep] = useState<Step>({ k: "pick" });
 
-  const open = series.filter((s) => ist(s.closes).getTime() > now);
-  const priceOf = (s: AidmtSitting) => (s.free ? 0 : s.price ?? perSitting);
+  const open = onSale(series, now);
+  const priceOf = (s: AidmtSitting) => costOf(s, now, perSitting);
   const free = open.filter((s) => priceOf(s) <= 0);
   const paid = open.filter((s) => priceOf(s) > 0);
+  const upcoming = paid.filter((s) => !ended(s, now));
+  /* Most recent first. */
+  const past = paid.filter((s) => ended(s, now)).reverse();
   const cart = paid.filter((s) => picked.includes(s.key));
   const priced = priceCart(cart.map(priceOf), offers);
   const digits = phone.replace(/\D/g, "").slice(-10);
@@ -95,7 +107,7 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
       const t = Date.now();
       setNow(t);
       const want = a.dataset.aidmtBuy;
-      const sellable = series.filter((s) => ist(s.closes).getTime() > t && (s.free ? 0 : s.price ?? perSitting) > 0);
+      const sellable = onSale(series, t).filter((s) => costOf(s, t, perSitting) > 0);
       // Their mock, or with only one to buy, that one: there is nothing else to choose.
       setPicked(want && sellable.some((s) => s.key === want) ? [want] : sellable.length === 1 ? [sellable[0].key] : []);
       setError("");
@@ -209,17 +221,22 @@ export function AidmtBuy({ series, offers, perSitting, enrolUrl }: { series: Aid
             <section aria-labelledby="buy-paid-h">
               <h3 className="buy-k" id="buy-paid-h">Buy</h3>
               {offers.length ? <p className="buy-offers">{offers.map((o) => <span key={o.id} className={priced.offer === o.name ? "on" : ""}>{o.name}</span>)}</p> : null}
-              <ul className="buy-list">
-                {paid.map((s) => (
-                  <li key={s.key}>
-                    <label className={"buy-row buy-pick" + (picked.includes(s.key) ? " on" : "")}>
-                      <input type="checkbox" checked={picked.includes(s.key)} onChange={() => toggle(s.key)} />
-                      <span className="buy-name"><b>{label(s)}</b><span>{aidmtDays(s.opens, s.closes)}</span></span>
-                      <span className="buy-price">{rupees(priceOf(s))}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
+              {[upcoming, past].map((list, i) => list.length ? (
+                <div key={i}>
+                  {i === 1 ? <h4 className="buy-sub" title="Attempt any time. Not ranked, so the real ranks stay as they are. Your scorecard shows the rank you would have got.">Past mocks · Not ranked, expected rank shown</h4> : null}
+                  <ul className="buy-list">
+                    {list.map((s) => (
+                      <li key={s.key}>
+                        <label className={"buy-row buy-pick" + (picked.includes(s.key) ? " on" : "")}>
+                          <input type="checkbox" checked={picked.includes(s.key)} onChange={() => toggle(s.key)} />
+                          <span className="buy-name"><b>{label(s)}</b><span>{aidmtDays(s.opens, s.closes)}</span></span>
+                          <span className="buy-price">{rupees(priceOf(s))}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null)}
 
               {signedIn === null ? null : signedIn ? <p className="mcb-hint mcb-acct">You’re signed in. The mocks go on your account.</p> : (
                 <div className="book-f buy-phone">

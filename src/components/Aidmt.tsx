@@ -88,9 +88,10 @@ function windowText(s: AidmtSitting): string {
 /* buy: the sitting a Register opens in the buy dialog (AidmtBuy). */
 function sittingLink(s: AidmtSitting, state: AidmtState, enrolUrl: string): { href: string; text: string; buy?: string } | null {
   /* Closed, but open to late attempts (never ranked): free ones go straight to the paper,
-     paid ones to the app's AIDMT page, where they are bought and then attempted. */
+     paid ones to the buy dialog (AidmtBuy, under Past mocks). */
   if (s.late && (state === "after" || state === "done")) {
     if ((s.lateFree || s.free) && s.examPath) return { href: `${APP_URL}${s.examPath}`, text: "Attempt free · Not ranked" };
+    if (!s.lateFree && !s.free && s.price !== 0) return { href: enrolUrl, text: "Attempt · Not ranked", buy: s.key };
     return { href: `${APP_URL}/dashboard/aidmt`, text: "Attempt · Not ranked" };
   }
   if (state === "live") return s.examPath ? { href: `${APP_URL}${s.examPath}`, text: "On now · Attempt" } : { href: enrolUrl, text: "On now · Register", buy: s.key };
