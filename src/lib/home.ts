@@ -314,6 +314,10 @@ export function initHome(): () => void {
     const addOns = url.searchParams.get("addons");
     const plan = url.pathname.split("/").filter(Boolean).pop() ?? "";
     track("InitiateCheckout", { content_type: "product", content_ids: [addOns ? `${plan}+${addOns}` : plan] });
+    /* The app reports a checkout too, when its payment window opens. This tells
+       it (app lib/pixel) that this plan's is counted already. An hour, for sign in. */
+    const root = location.hostname.endsWith("divergentclasses.com") ? "; domain=.divergentclasses.com" : "";
+    doc.cookie = `dc_checkout=${plan}; path=/; max-age=3600; samesite=lax${root}`;
   }, { signal }));
   const radioKeys = (group: HTMLElement | null, attr: string, cb: (v: string) => void) => {
     if (!group) return;
