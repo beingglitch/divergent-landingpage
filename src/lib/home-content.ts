@@ -1,4 +1,5 @@
 import { APP_URL, COURSE_PATH, FREE_CLASS_URL } from "@/lib/config";
+import { getCourses } from "@/lib/courses";
 
 /* The words and pictures of the home page (app/page.tsx), kept apart from
    its layout so a poster, a topper or a tool can change without touching
@@ -43,6 +44,9 @@ export type Slide = {
   /* Pinned sheets (student work) or faces with a caption (toppers). */
   pictures: Array<{ src: string; caption: string }>;
   pictureStyle: "sheets" | "faces";
+  /* A course's card picture (its thumbnail in the app), shown whole at the
+     top of the drawn poster in place of the big number and the sheets. */
+  cover?: { src: string; alt: string };
   /* A designed poster: it shows instead of the drawn one, with the same link. */
   poster?: { src: string; alt: string; w: number; h: number };
 };
@@ -105,9 +109,19 @@ const UCEED_21: Slide = {
   pictures: [work(2), work(8)], pictureStyle: "sheets",
 };
 const isUceed21 = (s: Slide) => s.key === UCEED_21.key || s.href.includes(UCEED_21_SLUG) || /uceed-21/.test(s.href);
-export function leadWithUceed21(slides: Slide[]): Slide[] {
+export function leadWithUceed21(slides: Slide[], thumbnail?: string | null): Slide[] {
   const own = slides.find(isUceed21);
-  return [own ?? UCEED_21, ...slides.filter((s) => !isUceed21(s))];
+  const cover = thumbnail && linkOk(thumbnail) ? { src: thumbnail, alt: "21 Days UCEED Masterclass 2027" } : undefined;
+  return [own ?? { ...UCEED_21, cover }, ...slides.filter((s) => !isUceed21(s))];
+}
+
+/* The course's card picture, as the course list shows it; none when the app does not answer. */
+async function uceed21Thumbnail(): Promise<string | null> {
+  try {
+    return (await getCourses()).find((c) => c.slug === UCEED_21_SLUG)?.thumbnail ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /* The app's answer, read with care: anything that does not fit is left out. */
@@ -152,16 +166,17 @@ function readAnnouncement(raw: unknown): Announcement {
 /* The pill and the live posters, from the app; the built-in ones when it
    does not answer. Refreshed with the page, at most once a minute. */
 export async function loadHome(): Promise<HomeFeed> {
+  const thumb = await uceed21Thumbnail();
   try {
     const res = await fetch(`${APP_URL}/api/public/home`, { next: { revalidate: 60 } });
     const json = await res.json();
     if (res.ok && json?.success && json.data && typeof json.data === "object") {
       const data = json.data as Record<string, unknown>;
       const slides = Array.isArray(data.slides) ? data.slides.map(readSlide).filter((x): x is Slide => x !== null) : [];
-      return { announcement: readAnnouncement(data.announcement), slides: leadWithUceed21(slides) };
+      return { announcement: readAnnouncement(data.announcement), slides: leadWithUceed21(slides, thumb) };
     }
   } catch {}
-  return { ...BUILT_IN, slides: leadWithUceed21(BUILT_IN.slides) };
+  return { ...BUILT_IN, slides: leadWithUceed21(BUILT_IN.slides, thumb) };
 }
 
 /* ------------------------------------------------------------ proof */

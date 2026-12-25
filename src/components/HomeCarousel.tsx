@@ -180,6 +180,17 @@ function Poster({ s, first }: { s: Slide; first: boolean }) {
       </a>
     );
   }
+  if (s.cover) {
+    return (
+      <a className={`hc-poster hc-${s.theme} hc-poster--cover`} href={s.href} draggable={false}>
+        {s.kicker ? <span className="hc-kick">{s.kicker}</span> : null}
+        <span className="hc-cover">
+          <img src={s.cover.src} alt={s.cover.alt} width="1280" height="720" draggable={false} loading={load} />
+        </span>
+        <Foot s={s} />
+      </a>
+    );
+  }
   const faces = s.pictureStyle === "faces";
   return (
     <a className={`hc-poster hc-${s.theme}${faces ? " hc-poster--faces" : ""}`} href={s.href} draggable={false}>
@@ -208,12 +219,18 @@ function Poster({ s, first }: { s: Slide; first: boolean }) {
           {s.unit ? <small>{s.unit}</small> : null}
         </span>
       ) : null}
-      <span className="hc-foot">
-        <span className="hc-title">{s.title}</span>
-        {s.line ? <span className="hc-line">{s.line}</span> : null}
-        {s.chips.length ? <span className="hc-chips">{s.chips.map((c) => <span key={c}>{c}</span>)}</span> : null}
-        {s.cta ? <span className="btn hc-cta">{s.cta} <Arrow /></span> : null}
-      </span>
+      <Foot s={s} />
     </a>
+  );
+}
+
+function Foot({ s }: { s: Slide }) {
+  return (
+    <span className="hc-foot">
+      <span className="hc-title">{s.title}</span>
+      {s.line ? <span className="hc-line">{s.line}</span> : null}
+      {s.chips.length ? <span className="hc-chips">{s.chips.map((c) => <span key={c}>{c}</span>)}</span> : null}
+      {s.cta ? <span className="btn hc-cta">{s.cta} <Arrow /></span> : null}
+    </span>
   );
 }

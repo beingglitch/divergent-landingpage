@@ -2637,6 +2637,11 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 .hc-poster--faces .hc-big{order:1}
 .hc-poster--faces .hc-art{order:2;position:relative;inset:auto;margin-top:22px}
 .hc-poster--faces .hc-foot{order:3}
+/* A course's card picture, whole: its own shape, never cropped. A very tall
+   one is shrunk to fit rather than cut. */
+.hc-cover{position:relative;z-index:1;display:block;width:100%;margin-top:14px}
+.hc-cover img{display:block;width:100%;height:auto;max-height:min(330px,62vw);object-fit:contain;border-radius:16px;background:rgba(255,255,255,.35);box-shadow:0 0 0 3px #fff,0 22px 40px -20px rgba(11,11,12,.6)}
+.hc-poster--cover .hc-foot{padding-top:16px}
 .hc-sheet-2{top:150px;right:8%;width:27%;aspect-ratio:4/3;transform:rotate(4deg);z-index:0}
 .hc-faces{display:flex;padding-left:2px}
 .hc-face{position:relative;flex:none}
