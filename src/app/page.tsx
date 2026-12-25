@@ -10,6 +10,7 @@ import { EXAM_CARDS, STATS, TOPPERS, homeTools, loadHome } from "@/lib/home-cont
 import { AidmtHeroLink } from "@/components/Aidmt";
 import { HomeCarousel } from "@/components/HomeCarousel";
 import { HomeAnnouncement } from "@/components/HomeAnnouncement";
+import { HomeVideo } from "@/components/HomeVideo";
 import { HomeTools } from "@/components/HomeTools";
 import { FeatureCard, SampleProvider } from "@/components/AidmtScorecard";
 import { MockSwitch } from "@/components/MasterclassPromo";
@@ -19,7 +20,8 @@ import { LeadForm } from "@/components/LeadForm";
 
 /* The home page: who we are, in pictures more than words. The pill above
    the headline and the carousel of new programs (components/HomeCarousel),
-   both set in the app under Highlights, Home page; the proof (ranks,
+   both set in the app under Highlights, Home page; the launch video
+   (components/HomeVideo); the proof (ranks,
    numbers, faces, video stories), the three exams, the free tools
    (components/HomeTools), a sample mock scorecard, the mentors, and a free
    call. The words and pictures are in lib/home-content. The 75-day course
@@ -43,7 +45,7 @@ const FACES = ["ankit", "priyanka", "rudra", "ameya"];
 export default async function HomePage() {
   const builtAt = Date.now();
   const [mentors, aidmt, home] = await Promise.all([getMentors(), getAidmt(), loadHome()]);
-  const { announcement, slides } = home;
+  const { announcement, slides, film } = home;
   const tools = homeTools({ predictorReady: !PREDICTOR_SAMPLE });
   return (
     <>
@@ -88,6 +90,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {film ? <HomeVideo film={film} /> : null}
 
       <section className="hm-wall" id="ranks" data-dot="Ranks" aria-labelledby="wall-h">
         <div className="wrap hm-wall-head">

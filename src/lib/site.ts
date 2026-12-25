@@ -1,6 +1,7 @@
 /* Runs on every page: top nav, side dots, reveals, FAQs, testimonial
    videos, the work gallery and the "Book a free call" links.
    Returns a cleanup that undoes everything it set up. */
+import { initBunny } from "./bunny";
 import { CONFIG, fromPrice } from "./config";
 
 const $ = <T extends Element = HTMLElement>(s: string, c: ParentNode = document) => c.querySelector<T>(s);
@@ -12,6 +13,8 @@ export function initSite(): () => void {
   const signal = ac.signal;
   const cleanups: Array<() => void> = [() => ac.abort()];
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  initBunny(signal);
 
   const y = $("[data-year]");
   if (y) y.textContent = String(new Date().getFullYear());
@@ -25,7 +28,7 @@ export function initSite(): () => void {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
-        const h = doc.documentElement.scrollHeight - innerHeight, p = h > 0 ? scrollY / h : 0;
+        const h = doc.documentElement.scrollHeight - innerHeight, p = h > 0 ? Math.min(1, scrollY / h) : 0;
         bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
         nav.classList.toggle("scrolled", scrollY > 8);
         ticking = false;

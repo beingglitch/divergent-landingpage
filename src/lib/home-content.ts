@@ -53,11 +53,41 @@ export type Slide = {
 
 /* auto: the next AIDMT mock (components/Aidmt AidmtHeroLink). */
 export type Announcement = { kind: "auto" } | { kind: "custom"; badge: string; text: string; href: string } | null;
-export type HomeFeed = { announcement: Announcement; slides: Slide[] };
+
+/* The video under the hero (components/HomeVideo). It shows between startsAt
+   and endsAt, when they are set. */
+export type HomeFilm = {
+  /* Said by screen readers; not shown. */
+  title: string;
+  src: string;
+  /* A lighter file for phones. */
+  srcSmall?: string;
+  poster: string;
+  /* Fills the sides when the screen is not 16:9: the video's own backdrop. */
+  background?: string;
+  cta?: { text: string; href: string };
+  startsAt?: string;
+  endsAt?: string;
+};
+export type HomeFeed = { announcement: Announcement; slides: Slide[]; film: HomeFilm | null };
 
 const work = (n: number) => ({ src: `/assets/img/work/work-${String(n).padStart(2, "0")}.webp`, caption: "" });
 
-const BUILT_IN: HomeFeed = {
+const UCEED_21_SLUG = "21-days-uceed-masterclass-2027";
+
+/* The 21 Days UCEED Masterclass video. It names dates and early prices, so
+   it comes down after UCEED 2027. */
+const BUILT_IN_FILM: HomeFilm = {
+  title: "The 21 Days UCEED Masterclass, explained",
+  src: "/assets/video/uceed-21.mp4",
+  srcSmall: "/assets/video/uceed-21-small.mp4",
+  poster: "/assets/video/uceed-21.webp",
+  background: "#FCEEE2",
+  cta: { text: "See the masterclass", href: `${APP_URL}/dashboard/courses/${UCEED_21_SLUG}` },
+  endsAt: "2027-01-18T00:00:00+05:30",
+};
+
+const BUILT_IN: Omit<HomeFeed, "film"> = {
   announcement: { kind: "custom", badge: "New launch", text: "30 Days NIFT Masterclass", href: "/nift-30-days/" },
   slides: [
     {
@@ -100,7 +130,6 @@ const BUILT_IN: HomeFeed = {
    poster. When Highlights, Home page has a poster for it, that one moves to
    the front; otherwise this one is put there. Remove once it is no longer
    the launch to lead with. */
-const UCEED_21_SLUG = "21-days-uceed-masterclass-2027";
 const UCEED_21: Slide = {
   key: "uceed-21", tab: "UCEED 21", href: `${APP_URL}/dashboard/courses/${UCEED_21_SLUG}`, theme: "sun",
   kicker: "New · UCEED 2027", big: "21", unit: "days", title: "UCEED Masterclass",
@@ -163,8 +192,34 @@ function readAnnouncement(raw: unknown): Announcement {
   return null;
 }
 
-/* The pill and the live posters, from the app; the built-in ones when it
-   does not answer. Refreshed with the page, at most once a minute. */
+/* The app's `video`: not sent, the built-in one stands in; null, the team
+   has switched it off; anything unusable is left out. */
+function readFilm(raw: unknown): HomeFilm | null {
+  if (raw === undefined) return BUILT_IN_FILM;
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  const src = str(v.src), poster = str(v.poster), small = str(v.srcSmall), background = str(v.background);
+  if (!linkOk(src) || !linkOk(poster)) return null;
+  return {
+    title: str(v.title) || "Video", src, poster,
+    srcSmall: linkOk(small) ? small : undefined,
+    background: /^#[0-9a-f]{6}$/i.test(background) ? background : undefined,
+    cta: str(v.ctaText) && linkOk(str(v.ctaHref)) ? { text: str(v.ctaText), href: str(v.ctaHref) } : undefined,
+    startsAt: str(v.startsAt) || undefined,
+    endsAt: str(v.endsAt) || undefined,
+  };
+}
+
+/* The video if today is inside its dates. A date that cannot be read counts as passed. */
+function filmNow(film: HomeFilm | null, now = Date.now()): HomeFilm | null {
+  if (!film) return null;
+  if (film.startsAt && !(now >= Date.parse(film.startsAt))) return null;
+  if (film.endsAt && !(now < Date.parse(film.endsAt))) return null;
+  return film;
+}
+
+/* The pill, the live posters and the video, from the app; the built-in ones
+   when it does not answer. Refreshed with the page, at most once a minute. */
 export async function loadHome(): Promise<HomeFeed> {
   const thumb = await uceed21Thumbnail();
   try {
@@ -173,10 +228,10 @@ export async function loadHome(): Promise<HomeFeed> {
     if (res.ok && json?.success && json.data && typeof json.data === "object") {
       const data = json.data as Record<string, unknown>;
       const slides = Array.isArray(data.slides) ? data.slides.map(readSlide).filter((x): x is Slide => x !== null) : [];
-      return { announcement: readAnnouncement(data.announcement), slides: leadWithUceed21(slides, thumb) };
+      return { announcement: readAnnouncement(data.announcement), slides: leadWithUceed21(slides, thumb), film: filmNow(readFilm(data.video)) };
     }
   } catch {}
-  return { ...BUILT_IN, slides: leadWithUceed21(BUILT_IN.slides, thumb) };
+  return { ...BUILT_IN, slides: leadWithUceed21(BUILT_IN.slides, thumb), film: filmNow(BUILT_IN_FILM) };
 }
 
 /* ------------------------------------------------------------ proof */

@@ -10,6 +10,7 @@ import { Diwali } from "@/components/Diwali";
 import { SITE_URL } from "@/lib/meta";
 import { PIXEL_ID } from "@/lib/config";
 import { PIXEL_LOADER } from "@/lib/pixel";
+import { BUNNY_BOOT } from "@/lib/bunny";
 import { UTM_CAPTURE } from "@/lib/utm";
 import { THEME_BOOT } from "@/components/ThemeToggle";
 import "./styles.css";
@@ -49,6 +50,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js');" }} />
         {/* Before paint, so a dark reader never sees a white flash. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* The bunny button keeps still for people who have clicked it: see lib/bunny. */}
+        <script dangerouslySetInnerHTML={{ __html: BUNNY_BOOT }} />
         {/* Which ad or link brought them: see lib/utm. */}
         <script dangerouslySetInnerHTML={{ __html: UTM_CAPTURE }} />
         {PIXEL_ID ? <script dangerouslySetInnerHTML={{ __html: PIXEL_LOADER }} /> : null}

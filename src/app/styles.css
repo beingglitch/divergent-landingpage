@@ -976,7 +976,7 @@ html.js .faq.open .faq-a>.clip{visibility:visible;transition-delay:0s}
 .soc-i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;margin-bottom:12px;color:#fff;background:var(--blue)}
 .soc-i.wa{background:#1FAF57}.soc-i.tg{background:#229ED9}.soc-i.ig{background:#D6336C}.soc-i.dc{background:#5865F2}.soc-i.rd{background:#FF4500}.soc-i.pn{background:#E60023}.soc-i.li{background:#0A66C2}
 .soc b{font-family:var(--f-display);font-size:18px}
-.soc span:last-child{font-size:14px;color:var(--ink-3)}
+.soc span:last-child{font-size:14px;color:var(--ink-3);overflow-wrap:anywhere}
 @media (max-width:900px){.socials{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:400px){.soc{padding:16px}}
 .rlinks{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1042,6 +1042,9 @@ html.js .faq.open .faq-a>.clip{visibility:visible;transition-delay:0s}
 @keyframes bunny-jump{0%,1%{transform:none;animation-timing-function:var(--ease-back)}7%,40%{transform:translateY(-40px);animation-timing-function:ease-in-out}46%,100%{transform:none}}
 @keyframes bunny-wave{0%,8%,36%,100%{transform:none}13%,24%{transform:rotate(-30deg)}18%,30%{transform:rotate(-12deg)}}
 @keyframes bunny-call{0%,6%{transform:scale(0);animation-timing-function:var(--ease-back)}10%{transform:none}14%,20%,26%,32%{transform:rotate(-20deg)}17%,23%,29%{transform:rotate(20deg)}36%{transform:none}41%,100%{transform:scale(0)}}
+/* Clicked once before (lib/bunny): it keeps still, tucked in its circle. */
+html.bunny-met :is(.bunny-fab-pop,.bunny-fab-jump,.bunny-fab-arm,.bunny-fab-call){animation:none}
+html.bunny-met .bunny-fab-call{transform:scale(0)}
 .bunny-fab:hover .bunny-fab-c,.bunny-fab:focus-visible .bunny-fab-c{transform:scale(1.08) rotate(-4deg)}
 .bunny-fab:focus-visible{outline:none}
 .bunny-fab:focus-visible .bunny-fab-c{outline:3px solid var(--blue);outline-offset:3px}
@@ -1896,6 +1899,8 @@ html:has(.trailer-dlg[open]){overflow:hidden}
 .ao-u{display:grid;justify-items:center;gap:6px;min-width:66px;padding:12px 8px 9px;border-radius:14px;background:var(--fill);color:#fff;box-shadow:0 12px 24px -14px rgba(11,11,12,.85)}
 .ao-u b{font-family:var(--f-display);font-size:30px;font-weight:760;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ao-u small{font-size:11.5px;font-weight:600;line-height:1;color:rgba(255,255,255,.68)}
+/* The narrowest phones: four boxes still fit inside the margins. */
+@media (max-width:350px){.ao-clock{gap:6px}.ao-u{min-width:58px;padding-inline:6px}}
 .ao-btn{width:100%}
 .ao-deal{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:650;color:var(--ink)}
 .ao-deal s{opacity:.62;text-decoration-thickness:1.5px}
@@ -2712,6 +2717,72 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 .hm-stats em{margin-left:2px;font-style:normal;color:var(--yellow)}
 .hm-stats li>span{display:block;margin-top:6px;font-size:13.5px;line-height:1.35;color:var(--on-dark-2)}
 @media (min-width:760px){.hm-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+
+/* ---------- the video under the hero (components/HomeVideo)
+   --e runs from 0 (small card) to 1 (full); the script sets it on scroll. */
+.hv{--e:0;position:relative;scroll-margin-top:20px}
+.hv-stage{display:grid;gap:20px;padding-top:clamp(40px,10vw,64px)}
+.hv-frame{display:grid;place-items:center;height:56.25vw}
+.hv-box{position:relative;width:calc(84% + (16% - 24px) * var(--e));aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:var(--hv-bg,#0B0B0C);color:#fff;isolation:isolate}
+.hv-box video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.hv-hit{position:absolute;inset:0;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hv-hit:focus-visible{outline:4px solid var(--blue);outline-offset:-4px;border-radius:inherit}
+.hv-top{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.hv-round,.hv-sound,.hv-ctl button{display:inline-flex;align-items:center;justify-content:center;border:0;cursor:pointer;color:#fff}
+.hv-round,.hv-sound{height:44px;border-radius:999px;background:rgba(11,11,12,.82)}
+.hv-round{width:44px;padding:0}
+.hv-sound{gap:8px;padding:0 16px 0 12px;font:650 14.5px/1 var(--f-body)}
+.hv-round:hover,.hv-sound:hover{background:#0B0B0C}
+.hv-ctl{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(11,11,12,.86);transition:opacity .25s,visibility 0s}
+.hv-box.idle .hv-ctl{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.hv-box.idle{cursor:none}
+.hv-ctl button{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:none}
+.hv-ctl button:hover{background:rgba(255,255,255,.14)}
+.hv-ctl :focus-visible,.hv-top :focus-visible{outline:3px solid var(--yellow);outline-offset:-1px;border-radius:999px}
+.hv-ctl input{flex:1;min-width:0;height:44px;margin:0 6px;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.hv-ctl input::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--yellow) var(--p,0%),rgba(255,255,255,.32) 0)}
+.hv-ctl input::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5px;border-radius:50%;background:#fff}
+.hv-ctl input::-moz-range-track{height:5px;border-radius:9px;background:rgba(255,255,255,.32)}
+.hv-ctl input::-moz-range-progress{height:5px;border-radius:9px;background:var(--yellow)}
+.hv-ctl input::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:#fff}
+.hv-time{flex:none;margin-right:4px;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.hv-foot{margin:0;text-align:center}
+@media (max-width:480px){.hv-time{display:none}.hv-ctl{left:8px;right:8px;bottom:8px;gap:0}.hv-top{top:8px;right:8px}}
+/* Wide screens: the stage holds still for 1.1 screens while the card grows from
+   about 62% of the width (--sw) to 80% (--lw), or as tall as fits under the header.
+   --side is the room above and below the small card; the margins take it back,
+   so the hero and the ranks sit close to it. */
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  .hv{--top:calc(var(--nav-h) + var(--promo-h));--lw:max(420px,min(80vw,calc((100svh - var(--top) - 44px) * 16 / 9)));--room:calc(100svh - var(--top));--sw:max(calc(var(--lw) * .62),min(calc(var(--lw) * .78),calc((var(--room) - 152px) * 16 / 9)));--side:calc((var(--room) - var(--sw) * .5625) / 2);height:210svh;margin-top:min(0px,calc(48px - var(--top) - var(--side)));margin-bottom:min(0px,calc(74px - var(--side)));pointer-events:none;scroll-margin-top:-55svh}
+  .hv-stage{position:sticky;top:0;height:100svh;padding:0;display:block}
+  .hv-frame{position:absolute;inset:var(--top) 0 0;height:auto;z-index:1;pointer-events:none}
+  .hv-box{width:calc(var(--sw) + (var(--lw) - var(--sw)) * var(--e));border-radius:calc(28px - 6px * var(--e));pointer-events:auto}
+  .hv-foot{pointer-events:auto;width:max-content;margin:0 auto;position:absolute;left:0;right:0;top:calc(50% + var(--top) / 2 + var(--sw) * .28125 + 22px);opacity:calc(1 - var(--e) * 5)}
+  .hv-foot:focus-within{z-index:2;opacity:1}
+  .hv-top{top:16px;right:16px}
+  .hv-ctl{left:50%;right:auto;bottom:16px;width:min(760px,calc(100% - 32px));transform:translateX(-50%)}
+}
+@media (prefers-reduced-motion:reduce){.hv{height:auto!important}.hv-stage{position:relative!important}.hv-ctl{transition:none!important}}
+/* Laptops: the card tilts up into place (--a arriving, --b leaving) while the
+   drawing tools drift past at their own speeds (--v travel, --r angle, --w turn). */
+.hv{--a:0;--b:0;--s:0}
+.hv-frame>*{grid-area:1/1}
+.hv-things{display:none}
+@media (min-width:1000px) and (min-aspect-ratio:1/1) and (prefers-reduced-motion:no-preference){
+  .hv{overflow-x:clip}
+  .hv-frame{perspective:1300px}
+  .hv-box{will-change:transform;box-shadow:0 40px 90px -30px rgba(0,0,0,.55);transform:translateZ(calc((var(--a) + var(--b)) * -160px)) rotateX(calc(var(--a) * 24deg - var(--b) * 20deg))}
+  .hv-things{display:block;pointer-events:none;position:relative;width:calc(var(--sw) + (var(--lw) - var(--sw)) * var(--e));aspect-ratio:16/9}
+  .hv-things.front{z-index:2}
+  .hv-things svg{position:absolute;height:auto;overflow:visible;will-change:transform;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35));transform:translate3d(0,calc(var(--s) * var(--v) * -1),0) rotate(calc(var(--r) + var(--s) * var(--w)))}
+  .th-pencil{--v:34vh;--r:24deg;--w:46deg;width:3.2%;left:-5.5%;top:36%}
+  .th-cube{--v:46vh;--r:-8deg;--w:-60deg;width:9%;right:-5.5%;top:62%}
+  .th-dots{--v:26vh;--r:0deg;--w:90deg;width:6%;left:-4%;top:6%}
+  .th-square{--v:14vh;--r:-14deg;--w:-24deg;width:17%;left:-7%;top:58%}
+  .th-ring{--v:10vh;--r:0deg;--w:0deg;width:13%;right:-6%;top:-6%}
+  .th-ruler{--v:20vh;--r:28deg;--w:22deg;width:4.4%;right:-3%;top:26%}
+}
+@media print{.hv{display:none}}
 
 /* ---------- the wall of ranks */
 .hm-wall{padding-block:clamp(52px,7vw,92px) clamp(36px,5vw,60px);overflow:hidden}
