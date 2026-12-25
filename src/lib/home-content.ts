@@ -92,6 +92,24 @@ const BUILT_IN: HomeFeed = {
   ],
 };
 
+/* 21 Days UCEED Masterclass 2027, the newest course: always the first
+   poster. When Highlights, Home page has a poster for it, that one moves to
+   the front; otherwise this one is put there. Remove once it is no longer
+   the launch to lead with. */
+const UCEED_21_SLUG = "21-days-uceed-masterclass-2027";
+const UCEED_21: Slide = {
+  key: "uceed-21", tab: "UCEED 21", href: `${APP_URL}/dashboard/courses/${UCEED_21_SLUG}`, theme: "sun",
+  kicker: "New · UCEED 2027", big: "21", unit: "days", title: "UCEED Masterclass",
+  line: "The final 21 days. Your last leap towards UCEED 2027.",
+  chips: ["From ₹2,799", "UCEED 17 Jan"], cta: "See the masterclass",
+  pictures: [work(2), work(8)], pictureStyle: "sheets",
+};
+const isUceed21 = (s: Slide) => s.key === UCEED_21.key || s.href.includes(UCEED_21_SLUG) || /uceed-21/.test(s.href);
+export function leadWithUceed21(slides: Slide[]): Slide[] {
+  const own = slides.find(isUceed21);
+  return [own ?? UCEED_21, ...slides.filter((s) => !isUceed21(s))];
+}
+
 /* The app's answer, read with care: anything that does not fit is left out. */
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const THEMES: SlideTheme[] = ["night", "paper", "sun", "blush"];
@@ -140,10 +158,10 @@ export async function loadHome(): Promise<HomeFeed> {
     if (res.ok && json?.success && json.data && typeof json.data === "object") {
       const data = json.data as Record<string, unknown>;
       const slides = Array.isArray(data.slides) ? data.slides.map(readSlide).filter((x): x is Slide => x !== null) : [];
-      return { announcement: readAnnouncement(data.announcement), slides };
+      return { announcement: readAnnouncement(data.announcement), slides: leadWithUceed21(slides) };
     }
   } catch {}
-  return BUILT_IN;
+  return { ...BUILT_IN, slides: leadWithUceed21(BUILT_IN.slides) };
 }
 
 /* ------------------------------------------------------------ proof */
