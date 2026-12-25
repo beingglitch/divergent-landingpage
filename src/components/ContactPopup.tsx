@@ -101,7 +101,7 @@ export function ContactPopup() {
   return (
     <div className="cpop" ref={cardRef} role="dialog" aria-labelledby="cpop-title" tabIndex={-1}>
       <div className="cpop-bunny" aria-hidden="true">
-        <span className="cpop-say">Try this!</span>
+        <span className="cpop-say">Let&rsquo;s talk!</span>
         <img className="cpop-body" src="/assets/mascot/bunny-body.webp" alt="" width="401" height="640" />
         <img className="cpop-arm" src="/assets/mascot/bunny-arm.webp" alt="" width="401" height="640" />
       </div>

@@ -192,7 +192,7 @@ html.js .rv.in{opacity:1;transform:none}
 /* Log in beside the menu on phones and tablets; in the button row on desktop. */
 .nav-login{min-height:40px;padding:0 14px;font-size:14px}
 @media (min-width:1000px){.nav-login{display:none}}
-/* Three buttons and six links: Contact us waits for the wider screens (it is in the footer and the menu too). */
+/* Three buttons and six links: Book a call waits for the wider screens (the footer and the menu have it as Contact us). */
 @media (min-width:1000px) and (max-width:1219px){.nav-cta .nav-contact{display:none}.nav-links a{padding:10px 10px}}
 
 /* ========================= HERO STAGE ========================= */
@@ -1023,21 +1023,33 @@ html.js .faq.open .faq-a>.clip{visibility:visible;transition-delay:0s}
 .foot-contact a{overflow-wrap:anywhere}
 
 /* ---------- floating WhatsApp ---------- */
-/* The bunny button, bottom right: the mascot's head and flag in a circle. */
+/* The bunny button, bottom right: the mascot's head and flag in a circle.
+   Every 9s it jumps out, waves the flag beside a ringing phone, and drops back.
+   The four bunny-* animations share that clock, so keep their timing the same. */
 .bunny-fab{position:fixed;right:clamp(12px,1.6vw,24px);bottom:calc(16px + env(safe-area-inset-bottom));z-index:89;display:flex;align-items:center;flex-direction:row-reverse;gap:8px;text-decoration:none;color:var(--ink);transition:bottom .35s var(--ease-out);-webkit-tap-highlight-color:transparent}
-.bunny-fab-c{position:relative;display:block;width:62px;height:62px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 0 30%,var(--blue-100) 70%);border:3px solid var(--yellow);box-shadow:0 12px 28px -10px rgba(11,11,12,.55);transition:transform .3s var(--ease-back)}
+.bunny-fab-c{position:relative;display:block;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff 0 30%,var(--blue-100) 70%);border:3px solid var(--yellow);box-shadow:0 12px 28px -10px rgba(11,11,12,.55);transition:transform .3s var(--ease-back)}
 /* The artwork is 401 x 640; this frames the head and flag (about x 90 to 380, y 20 to 310). */
-.bunny-fab-c img{position:absolute;left:-19px;top:-4px;width:86px;height:auto;max-width:none}
-.bunny-fab-arm{transform-origin:41% 39%}
+/* The mask: the circle at rest, open above the circle during the jump. */
+.bunny-fab-pop{position:absolute;left:0;right:0;bottom:0;height:112px;clip-path:path('M0 81A31 31 0 0 1 62 81L62 81A31 31 0 0 1 0 81Z');animation:bunny-mask 9s 2s infinite}
+.bunny-fab-jump{position:absolute;inset:0;animation:bunny-jump 9s 2s infinite}
+/* Taps count on the bunny's body only: the flag reaches over the Enrol bar beside it. */
+.bunny-fab-pop{pointer-events:none}
+.bunny-fab-jump::after{content:"";position:absolute;inset:50px 0 0;pointer-events:auto}
+.bunny-fab-c img{position:absolute;left:-19px;top:46px;width:94px;height:auto;max-width:none}
+.bunny-fab-call{position:absolute;right:-12px;top:-37px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.35);display:grid;place-items:center;font-size:17px;line-height:1;animation:bunny-call 9s 2s infinite both}
+.bunny-fab-arm{transform-origin:41% 39%;animation:bunny-wave 9s 2s ease-in-out infinite}
+@keyframes bunny-mask{0%,1%,46%,100%{clip-path:path('M0 81A31 31 0 0 1 62 81L62 81A31 31 0 0 1 0 81Z')}5%,40%{clip-path:path('M-45 81A76 100 0 0 1 107 81L62 81A31 31 0 0 1 0 81Z')}}
+@keyframes bunny-jump{0%,1%{transform:none;animation-timing-function:var(--ease-back)}7%,40%{transform:translateY(-40px);animation-timing-function:ease-in-out}46%,100%{transform:none}}
+@keyframes bunny-wave{0%,8%,36%,100%{transform:none}13%,24%{transform:rotate(-30deg)}18%,30%{transform:rotate(-12deg)}}
+@keyframes bunny-call{0%,6%{transform:scale(0);animation-timing-function:var(--ease-back)}10%{transform:none}14%,20%,26%,32%{transform:rotate(-20deg)}17%,23%,29%{transform:rotate(20deg)}36%{transform:none}41%,100%{transform:scale(0)}}
 .bunny-fab:hover .bunny-fab-c,.bunny-fab:focus-visible .bunny-fab-c{transform:scale(1.08) rotate(-4deg)}
-.bunny-fab:hover .bunny-fab-arm{animation:cpop-wave 1.6s ease-in-out 1 both}
 .bunny-fab:focus-visible{outline:none}
 .bunny-fab:focus-visible .bunny-fab-c{outline:3px solid var(--blue);outline-offset:3px}
 .bunny-fab-tag{display:none}
 html.sticky-on .bunny-fab{bottom:calc(92px + env(safe-area-inset-bottom))}
 @media (min-width:1000px){html.sticky-on .bunny-fab{bottom:96px}}
 @media print{.bunny-fab{display:none}}
-@media (prefers-reduced-motion:reduce){.bunny-fab:hover .bunny-fab-arm{animation:none}}
+@media (prefers-reduced-motion:reduce){.bunny-fab-pop,.bunny-fab-jump,.bunny-fab-arm,.bunny-fab-call{animation:none}.bunny-fab-call{top:-14px}}
 
 /* ========================= FREE CALL FORM (home #book) ========================= */
 .book-wrap{position:relative}
@@ -1985,7 +1997,7 @@ html:has(.trailer-dlg[open]){overflow:hidden}
 }
 
 /* ---------- a phone's Register bar, left of the chat button ---------- */
-.abb{position:fixed;left:10px;right:calc(clamp(12px,1.6vw,24px) + 72px);bottom:calc(16px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px;padding:7px 7px 7px 18px;border-radius:999px;background:var(--fill);color:#fff;box-shadow:0 16px 34px -14px rgba(11,11,12,.7);transform:translateY(calc(100% + 30px));opacity:0;transition:transform .35s var(--ease-out),opacity .25s}
+.abb{position:fixed;left:10px;right:calc(clamp(12px,1.6vw,24px) + 78px);bottom:calc(16px + env(safe-area-inset-bottom));z-index:61;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px;padding:7px 7px 7px 18px;border-radius:999px;background:var(--fill);color:#fff;box-shadow:0 16px 34px -14px rgba(11,11,12,.7);transform:translateY(calc(100% + 30px));opacity:0;transition:transform .35s var(--ease-out),opacity .25s}
 .abb.on{transform:none;opacity:1}
 .abb-t{display:grid;gap:4px;margin:0;line-height:1}
 .abb-t b{display:flex;align-items:baseline;gap:7px;font-family:var(--f-display);font-size:19px;font-weight:760}
@@ -1994,6 +2006,8 @@ html:has(.trailer-dlg[open]){overflow:hidden}
 .abb .btn{min-height:48px;padding:0 18px}
 :root[data-theme="dark"] .abb{box-shadow:0 0 0 1px var(--line-2),0 16px 34px -14px rgba(0,0,0,.85)}
 @media (min-width:761px){.abb{display:none}}
+/* Narrow phones: the countdown wraps, so the button is not pushed under the bunny. */
+@media (max-width:430px){.abb{padding-left:16px}.abb-t{min-width:0}.abb-t small{white-space:normal;line-height:1.2}.abb .btn{flex:none;padding:0 16px}.abb .btn svg{display:none}}
 @media (prefers-reduced-motion:reduce){.abb{transition:none}}
 /* on a phone the bar takes the foot of the screen: the sample switcher stays in the hero */
 @media (max-width:760px){.sc-dock{display:none}}
@@ -2678,6 +2692,8 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 /* ---------- the pill above the headline, when it announces a launch (components/HomeAnnouncement) */
 .hm-ann-b{display:inline-flex;align-items:center;gap:6px}
 .hm-ann-ic{width:12px;height:12px;flex:none;fill:var(--yellow);transform-origin:center;animation:hm-twinkle 2.6s ease-in-out infinite}
+/* Narrow phones: the words wrap, so the arrow stays inside the pill. */
+@media (max-width:410px){.hm-ann a{white-space:normal;text-align:left;line-height:1.25;gap:8px}.hm-ann-b{padding:3px 8px;font-size:11px;letter-spacing:.04em;line-height:1.5;white-space:nowrap}}
 @keyframes hm-twinkle{0%,70%,100%{transform:scale(1) rotate(0)}80%{transform:scale(1.35) rotate(45deg)}90%{transform:scale(.9) rotate(90deg)}}
 /* No posters switched on: the headline stands alone, in the middle. */
 @media (min-width:1000px){
