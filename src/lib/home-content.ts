@@ -25,7 +25,8 @@ export const EXAM_DAYS: ExamDay[] = [
 /* The pill above the headline and the posters beside it are set in the app,
    under Highlights, Home page, and read here (api/public/home, the app's
    lib/home-page has the rules). Until the app answers, the built-in ones
-   below stand in: the same as the app's defaults. */
+   below stand in: the same as the app's defaults. Once a course is switched
+   to Hot course in the app, the hot courses are the posters instead. */
 export type SlideTheme = "night" | "paper" | "sun" | "blush";
 export type Slide = {
   key: string;
@@ -47,6 +48,8 @@ export type Slide = {
   /* A course's card picture (its thumbnail in the app), shown whole at the
      top of the drawn poster in place of the big number and the sheets. */
   cover?: { src: string; alt: string };
+  /* "From ₹2,799": the course's price in the app, on a hot course's poster. */
+  price?: string;
   /* A designed poster: it shows instead of the drawn one, with the same link. */
   poster?: { src: string; alt: string; w: number; h: number };
 };
@@ -98,8 +101,8 @@ const BUILT_IN: HomeFeed = {
 
 /* 21 Days UCEED Masterclass 2027, the newest course: always the first
    poster. When Highlights, Home page has a poster for it, that one moves to
-   the front; otherwise this one is put there. Remove once it is no longer
-   the launch to lead with. */
+   the front; otherwise this one is put there. Not used while there are hot
+   courses. */
 const UCEED_21_SLUG = "21-days-uceed-masterclass-2027";
 const UCEED_21: Slide = {
   key: "uceed-21", tab: "UCEED 21", href: `${APP_URL}/dashboard/courses/${UCEED_21_SLUG}`, theme: "sun",
@@ -155,6 +158,23 @@ function readSlide(raw: unknown): Slide | null {
   };
 }
 
+/* The app's hot courses (its lib/hot-courses): the label, thumbnail, title,
+   description, price, tags and button of each, in the order set there. The colours take turns. */
+const HOT_THEMES: SlideTheme[] = ["sun", "night", "paper", "blush"];
+function readHot(raw: unknown): Slide[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .filter((x) => str(x.id) && str(x.tab) && str(x.title) && linkOk(str(x.href)))
+    .map((x, i): Slide => ({
+      key: str(x.id), tab: str(x.tab), href: str(x.href), theme: HOT_THEMES[i % HOT_THEMES.length],
+      kicker: str(x.badge) || "Hot course", big: "", unit: "", title: str(x.title), line: str(x.text),
+      chips: (Array.isArray(x.tags) ? x.tags : []).map(str).filter(Boolean), cta: str(x.cta),
+      pictures: [], pictureStyle: "sheets",
+      cover: { src: linkOk(str(x.thumbnail)) ? str(x.thumbnail) : work(5).src, alt: "" }, // a student drawing when it has no thumbnail
+      price: str(x.price) || undefined,
+    }));
+}
+
 function readAnnouncement(raw: unknown): Announcement {
   if (!raw || typeof raw !== "object") return null;
   const a = raw as Record<string, unknown>;
@@ -172,8 +192,9 @@ export async function loadHome(): Promise<HomeFeed> {
     const json = await res.json();
     if (res.ok && json?.success && json.data && typeof json.data === "object") {
       const data = json.data as Record<string, unknown>;
+      const hot = readHot(data.hot);
       const slides = Array.isArray(data.slides) ? data.slides.map(readSlide).filter((x): x is Slide => x !== null) : [];
-      return { announcement: readAnnouncement(data.announcement), slides: leadWithUceed21(slides, thumb) };
+      return { announcement: readAnnouncement(data.announcement), slides: hot.length ? hot : leadWithUceed21(slides, thumb) };
     }
   } catch {}
   return { ...BUILT_IN, slides: leadWithUceed21(BUILT_IN.slides, thumb) };
