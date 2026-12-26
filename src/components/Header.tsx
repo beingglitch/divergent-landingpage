@@ -40,7 +40,7 @@ export function Header() {
             </ul>
           </nav>
           <div className="nav-cta">
-            <a className="btn btn--ghost btn--sm nav-contact" href="/contact/" data-nav="contact" aria-current={cur("contact")}>Contact us</a>
+            <a className="btn btn--ghost btn--sm nav-contact" href="/contact/" data-nav="contact" aria-current={cur("contact")}>Book a call</a>
             <a className="btn btn--sm" href={account.href}>{account.label}</a>
           </div>
           <ThemeToggle />
