@@ -2648,6 +2648,7 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 .hc-line{max-width:34ch;font-size:15px;line-height:1.45;opacity:.86}
 .hc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .hc-chips span{padding:5px 11px;border-radius:999px;background:var(--hc-chip);box-shadow:inset 0 0 0 1px var(--hc-chip-bd);font-size:12.5px;font-weight:650;line-height:1.3}
+.hc-chips .hc-price{font-weight:760;font-variant-numeric:tabular-nums}
 .hc-cta{margin-top:8px;min-height:48px;padding:0 22px;font-size:15.5px}
 .hc-paper .hc-cta,.hc-sun .hc-cta,.hc-blush .hc-cta{--bg:#0B0B0C;--fg:#fff;box-shadow:0 10px 24px -14px rgba(11,11,12,.8)}
 .hc-poster:hover .hc-cta .arr{transform:translateX(3px)}
@@ -2658,7 +2659,8 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 .hc-poster--faces .hc-foot{order:3}
 /* A course's card picture, whole: its own shape, never cropped. A very tall
    one is shrunk to fit rather than cut. */
-.hc-cover{position:relative;z-index:1;display:block;width:100%;margin-top:14px}
+/* Every card is as tall as the longest one: a shorter card shares its spare room above and below the picture. */
+.hc-cover{position:relative;z-index:1;display:block;width:100%;margin-top:auto;padding-top:14px}
 .hc-cover img{display:block;width:100%;height:auto;max-height:min(330px,62vw);object-fit:contain;border-radius:16px;background:rgba(255,255,255,.35);box-shadow:0 0 0 3px #fff,0 22px 40px -20px rgba(11,11,12,.6)}
 .hc-poster--cover .hc-foot{padding-top:16px}
 .hc-sheet-2{top:150px;right:8%;width:27%;aspect-ratio:4/3;transform:rotate(4deg);z-index:0}
@@ -2675,7 +2677,11 @@ html.js .rw-wrap.on .rw-notes li{animation:rw-note .4s forwards;animation-delay:
 .hc-pause svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hc-pause[aria-pressed="true"] svg{fill:currentColor;stroke:none}
 .hc-pause:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hc-tabs{display:flex;justify-content:center;gap:5px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
+.hc-tabs{display:flex;gap:5px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
+.hc-tabs[hidden]{display:none}
+/* Centred by margins, so when the tabs do not fit the first can still be scrolled to. */
+.hc-tab:first-child{margin-left:auto}
+.hc-tab:last-child{margin-right:auto}
 .hc-tabs::-webkit-scrollbar{display:none}
 .hc-tab{position:relative;flex:none;overflow:hidden;isolation:isolate;padding:8px 10px;border:0;border-radius:999px;background:rgba(255,255,255,.38);color:#0B0B0C;font:inherit;font-size:12.5px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer;transition:background .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
 @media (min-width:480px){.hc-tabs{gap:6px}.hc-tab{padding:8px 13px;font-size:13px}}

@@ -15,6 +15,8 @@ const Arrow = () => <svg className="arr" width="16" height="16" aria-hidden="tru
 
 export function HomeCarousel({ slides }: { slides: Slide[] }) {
   const n = slides.length;
+  /* A single poster has nothing to turn to: no tabs, no pause. */
+  const one = n === 1;
   const [at, setAt] = useState(0);
   /* Bumped on every pick, so the tab's fill starts again from empty. */
   const [round, setRound] = useState(0);
@@ -56,7 +58,7 @@ export function HomeCarousel({ slides }: { slides: Slide[] }) {
     };
   }, []);
 
-  const playing = !stopped && !still && !hover && !focus && !down && !offscreen && !hiddenTab;
+  const playing = !one && !stopped && !still && !hover && !focus && !down && !offscreen && !hiddenTab;
 
   /* Swipes: a sideways move of more than a fifth of the poster turns it.
      An up or down move is left to the page, so it still scrolls. */
@@ -136,7 +138,7 @@ export function HomeCarousel({ slides }: { slides: Slide[] }) {
             </div>
           ))}
         </div>
-        <button type="button" className="hc-pause" onClick={() => setStopped((v) => !v)} aria-pressed={stopped} aria-label={stopped ? "Play the slides" : "Pause the slides"} hidden={still}>
+        <button type="button" className="hc-pause" onClick={() => setStopped((v) => !v)} aria-pressed={stopped} aria-label={stopped ? "Play the slides" : "Pause the slides"} hidden={still || one}>
           {stopped ? (
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" /></svg>
           ) : (
@@ -145,7 +147,7 @@ export function HomeCarousel({ slides }: { slides: Slide[] }) {
         </button>
       </div>
 
-      <div className="hc-tabs" role="tablist" aria-label="Pick a program">
+      <div className="hc-tabs" role="tablist" aria-label="Pick a program" hidden={one}>
         {slides.map((s, i) => (
           <button
             key={s.key}
@@ -229,7 +231,7 @@ function Foot({ s }: { s: Slide }) {
     <span className="hc-foot">
       <span className="hc-title">{s.title}</span>
       {s.line ? <span className="hc-line">{s.line}</span> : null}
-      {s.chips.length ? <span className="hc-chips">{s.chips.map((c) => <span key={c}>{c}</span>)}</span> : null}
+      {s.price || s.chips.length ? <span className="hc-chips">{s.price ? <span className="hc-price">{s.price}</span> : null}{s.chips.map((c) => <span key={c}>{c}</span>)}</span> : null}
       {s.cta ? <span className="btn hc-cta">{s.cta} <Arrow /></span> : null}
     </span>
   );
